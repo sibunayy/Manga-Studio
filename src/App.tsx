@@ -1,4 +1,10 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { TodayScreen } from './today/TodayScreen';
+import { LessonMap } from './map/LessonMap';
+import { SessionScreen } from './session/SessionScreen';
+import { useSession } from './session/useSession';
+import { loadDraft } from './library/db';
+import type { Lesson } from './curriculum/types';
 
 export type Route = 'today' | 'session' | 'map' | 'library';
 
@@ -10,11 +16,28 @@ export function useRoute(): [Route, (r: Route) => void] {
 
 export default function App() {
   const state = useState<Route>('today');
-  const [route] = state;
+  const [route, go] = state;
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    loadDraft().then((d) => {
+      if (d && useSession.getState().resume(d)) go('session');
+      setReady(true);
+    });
+  }, [go]);
+
+  const start = (lesson: Lesson) => {
+    useSession.getState().start(lesson);
+    go('session');
+  };
+
   return (
     <RouteContext.Provider value={state}>
       <main className="h-full" data-route={route}>
-        {route}
+        {ready && route === 'today' && <TodayScreen onStart={start} go={go} />}
+        {route === 'map' && <LessonMap onStart={start} onBack={() => go('today')} />}
+        {route === 'session' && <SessionScreen onExit={() => go('today')} />}
+        {route === 'library' && <div data-testid="library-placeholder" />}
       </main>
     </RouteContext.Provider>
   );
