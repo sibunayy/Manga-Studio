@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDialog } from '../ui/useDialog';
 import type { Lesson } from '../curriculum/types';
 import { FigureSvg, type Stage } from '../figures/lessons';
 import { CONTENT } from '../lesson/content';
@@ -115,8 +116,9 @@ function Sources({ lesson }: { lesson: Lesson }) {
 }
 
 function Lightbox({ lesson, fig, onClose }: { lesson: Lesson; fig: { stage: Stage; caption: string }; onClose: () => void }) {
+  const ref = useDialog(onClose);
   return (
-    <div role="dialog" aria-modal="true" aria-label={fig.caption} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={fig.caption} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-[760px] overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <FigureSvg lessonId={lesson.id} stage={fig.stage} title={fig.caption} />
       </div>
@@ -131,14 +133,27 @@ function Content({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
   const [zoom, setZoom] = useState<{ stage: Stage; caption: string } | null>(null);
   return (
     <>
-      <div role="tablist" aria-label="Lesson sections" className="mb-3 flex gap-1 rounded-full bg-white/10 p-1">
+      <div
+        role="tablist"
+        aria-label="Lesson sections"
+        className="mb-3 flex gap-1 rounded-full bg-white/10 p-1"
+        onKeyDown={(e) => {
+          const i = TABS.findIndex((t) => t.id === tab);
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          const n = TABS[(i + d + TABS.length) % TABS.length].id;
+          setTab(n);
+          (e.currentTarget.querySelector(`#tab-${n}`) as HTMLElement | null)?.focus();
+        }}
+      >
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`h-11 flex-1 rounded-full text-[14px] font-semibold ${tab === t.id ? 'bg-white text-[#121214]' : 'text-white/80'}`}>
+          <button key={t.id} id={`tab-${t.id}`} role="tab" aria-controls="lesson-tabpanel" tabIndex={tab === t.id ? 0 : -1} aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`h-11 flex-1 rounded-full text-[14px] font-semibold ${tab === t.id ? 'bg-white text-[#121214]' : 'text-white/80'}`}>
             {t.label}
           </button>
         ))}
       </div>
-      <div role="tabpanel">
+      <div role="tabpanel" id="lesson-tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'guide' && <Guide lesson={lesson} step={step} onZoom={setZoom} />}
         {tab === 'example' && <Example lesson={lesson} onZoom={setZoom} />}
         {tab === 'sources' && <Sources lesson={lesson} />}

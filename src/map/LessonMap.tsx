@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useDialog } from '../ui/useDialog';
 import { UNITS } from '../curriculum/units';
 import type { Lesson } from '../curriculum/types';
 import { listAttempts } from '../library/db';
@@ -46,23 +47,29 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
           </div>
         </section>
       ))}
-      {open && (
-        <div role="dialog" aria-modal="true" aria-label={`${open.title} preview`} className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm landscape:items-center" onClick={() => setOpen(null)}>
-          <div className="w-full max-w-[560px] rounded-[28px] bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[14px] text-mist">Unit {open.unit} · {states[open.id] ?? 'Not started'}</p>
-            <h2 className="mt-1 text-[28px] font-bold tracking-tight">{open.title}</h2>
-            {open.skill.toLowerCase() !== open.title.toLowerCase() && <p className="mt-1 text-[16px] text-mist">{open.skill}</p>}
-            <div className="mt-4 overflow-hidden rounded-2xl bg-white">
-              <FigureSvg lessonId={open.id} stage={3} title={`Example: ${open.title}`} />
-            </div>
-            <p className="mt-3 text-[15px] leading-snug">{CONTENT[open.id]?.refs[0]?.takeaway}</p>
-            <div className="mt-5 flex gap-3">
-              <button className="pill pill-soft !min-h-[56px] flex-1" onClick={() => setOpen(null)}>Not now</button>
-              <button className="pill pill-primary !min-h-[56px] flex-[2]" onClick={() => onStart(open)}>Start {open.title}</button>
-            </div>
-          </div>
+      {open && <Preview lesson={open} state={states[open.id] ?? 'Not started'} onClose={() => setOpen(null)} onStart={onStart} />}
+    </div>
+  );
+}
+
+function Preview({ lesson: open, state, onClose, onStart }: { lesson: Lesson; state: State; onClose: () => void; onStart: (l: Lesson) => void }) {
+  const close = useCallback(onClose, [onClose]);
+  const ref = useDialog(close);
+  return (
+    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="preview-title" className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm landscape:items-center" onClick={onClose}>
+      <div className="w-full max-w-[560px] rounded-[28px] bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <p className="text-[14px] text-mist">Unit {open.unit} · {state}</p>
+        <h2 id="preview-title" className="mt-1 text-[28px] font-bold tracking-tight">{open.title}</h2>
+        {open.skill.toLowerCase() !== open.title.toLowerCase() && <p className="mt-1 text-[16px] text-mist">{open.skill}</p>}
+        <div className="mt-4 overflow-hidden rounded-2xl bg-white">
+          <FigureSvg lessonId={open.id} stage={3} title={`Example: ${open.title}`} />
         </div>
-      )}
+        <p className="mt-3 text-[15px] leading-snug">{CONTENT[open.id]?.refs[0]?.takeaway}</p>
+        <div className="mt-5 flex gap-3">
+          <button className="pill pill-soft !min-h-[56px] flex-1" onClick={onClose}>Not now</button>
+          <button autoFocus className="pill pill-primary !min-h-[56px] flex-[2]" onClick={() => onStart(open)}>Start {open.title}</button>
+        </div>
+      </div>
     </div>
   );
 }
