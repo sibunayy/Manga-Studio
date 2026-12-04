@@ -6,6 +6,7 @@ import { SessionScreen } from './session/SessionScreen';
 import { useSession } from './session/useSession';
 import { loadDraft } from './library/db';
 import type { Lesson } from './curriculum/types';
+import { InstallHint } from './InstallHint';
 
 export type Route = 'today' | 'session' | 'map' | 'library';
 
@@ -40,6 +41,7 @@ export default function App() {
         {route === 'session' && <SessionScreen onExit={() => go('today')} />}
         {route === 'library' && <LibraryScreen onBack={() => go('today')} />}
       </main>
+      {route !== 'session' && <InstallHint />}
     </RouteContext.Provider>
   );
 }

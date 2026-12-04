@@ -5,7 +5,7 @@ import { lessonById } from '../curriculum/units';
 import { generateReference, type ReferenceParams } from '../reference/params';
 import type { CameraState } from '../reference/construction';
 import { deserialise, serialise, type Stroke } from '../canvas/strokes';
-import { clearDraft, saveAttempt, saveDraft, SaveError, type Attempt, type Draft } from '../library/db';
+import { clearDraft, requestPersistence, saveAttempt, saveDraft, SaveError, type Attempt, type Draft } from '../library/db';
 import { transition } from './machine';
 import type { SessionStep } from './types';
 
@@ -47,6 +47,7 @@ export const useSession = create<SessionState>((set, get) => {
         png, strokesJson: serialise(strokes), reference,
       });
       set((st) => ({ error: null, saving: false, savedCount: st.savedCount + 1 }));
+      if (get().savedCount === 1) void requestPersistence().catch(() => false);
       return true;
     } catch (e) {
       set({ error: e instanceof SaveError ? e.message : "Couldn't save. Your drawing is still here.", saving: false });
