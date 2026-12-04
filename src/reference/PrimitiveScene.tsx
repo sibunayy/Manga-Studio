@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { ReferenceParams, Shape } from './params';
+import type { CameraState } from './construction';
+
+export type { CameraState };
 
 declare global {
   interface Window {
@@ -47,11 +50,6 @@ function CameraRig({ params }: { params: ReferenceParams }) {
   return null;
 }
 
-export interface CameraState {
-  azimuthDeg: number;
-  elevationDeg: number;
-  distance: number;
-}
 
 export function PrimitiveScene({ params, onCameraChange }: { params: ReferenceParams; onCameraChange?: (c: CameraState) => void }) {
   const lightPos = sphericalToXYZ(params.light.azimuthDeg, params.light.elevationDeg, 10);
