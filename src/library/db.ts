@@ -43,12 +43,25 @@ async function guard<T>(op: () => Promise<T>): Promise<T> {
   }
 }
 
-export function saveAttempt(a: Attempt): Promise<void> {
-  return guard(() => set(a.id, a, attempts()));
+/** Stored shape: the PNG as raw bytes, because WebKit can refuse Blobs in IndexedDB (private mode and some contexts). */
+type StoredAttempt = Omit<Attempt, 'png'> & { png: ArrayBuffer; pngType: string };
+
+async function blobBytes(b: Blob): Promise<ArrayBuffer> {
+  if (typeof b.arrayBuffer === 'function') return b.arrayBuffer();
+  return new Response(b).arrayBuffer();
+}
+
+export async function saveAttempt(a: Attempt): Promise<void> {
+  return guard(async () => {
+    const stored: StoredAttempt = { ...a, png: await blobBytes(a.png), pngType: a.png.type || 'image/png' };
+    await set(a.id, stored, attempts());
+  });
 }
 
 export async function listAttempts(filter?: { lessonId?: string }): Promise<Attempt[]> {
-  const all = (await values<Attempt>(attempts())).filter((a) => !filter?.lessonId || a.lessonId === filter.lessonId);
+  const all = (await values<StoredAttempt>(attempts()))
+    .filter((a) => !filter?.lessonId || a.lessonId === filter.lessonId)
+    .map(({ pngType, ...a }) => ({ ...a, png: new Blob([a.png], { type: pngType }) }));
   return all.sort((a, b) => b.finishedAt - a.finishedAt);
 }
 

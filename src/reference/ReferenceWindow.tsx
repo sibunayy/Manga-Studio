@@ -43,6 +43,7 @@ export function ReferenceWindow({ params, onCameraChange }: { params: ReferenceP
   return (
     <div
       data-testid="reference-window"
+      data-seed={params.seed}
       className="absolute z-20 flex flex-col overflow-hidden rounded-xl border border-chrome-1 bg-white"
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     >

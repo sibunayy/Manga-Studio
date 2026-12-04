@@ -44,3 +44,14 @@ describe('library db', () => {
     await expect(saveAttempt(attempt('z', 'u1-l1', 1))).rejects.toBeInstanceOf(SaveError);
   });
 });
+
+describe('png storage', () => {
+  it('png round-trips as a Blob with the same bytes and type', async () => {
+    const a = attempt('p', 'u1-l1', 1);
+    a.png = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    await saveAttempt(a);
+    const [back] = await listAttempts();
+    expect(back.png.type).toBe('image/png');
+    expect([...new Uint8Array(await back.png.arrayBuffer())]).toEqual([1, 2, 3]);
+  });
+});
