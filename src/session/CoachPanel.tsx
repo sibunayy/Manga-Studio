@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Lesson } from '../curriculum/types';
+import { FigureSvg, type Stage } from '../figures/lessons';
+import { CONTENT } from '../lesson/content';
 import type { SessionStep } from './types';
 import type { Dock } from './useCoachDock';
 
@@ -20,30 +22,55 @@ const STAGES: { label: string; steps: SessionStep[] }[] = [
   { label: 'Payoff', steps: ['payoff', 'done'] },
 ];
 
+type Tab = 'guide' | 'example' | 'sources';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'guide', label: 'Guide' },
+  { id: 'example', label: 'Example' },
+  { id: 'sources', label: 'Sources' },
+];
+
 function stageIndex(step: SessionStep): number {
   return STAGES.findIndex((s) => s.steps.includes(step));
 }
 
-function Body({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
+function Figure({ lesson, stage, caption, onZoom }: { lesson: Lesson; stage: Stage; caption: string; onZoom: (f: { stage: Stage; caption: string }) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Enlarge figure: ${caption}`}
+      onClick={() => onZoom({ stage, caption })}
+      className="block w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-black/10 active:scale-[0.99]"
+    >
+      <FigureSvg lessonId={lesson.id} stage={stage} title={caption} />
+    </button>
+  );
+}
+
+function Guide({ lesson, step, onZoom }: { lesson: Lesson; step: SessionStep; onZoom: (f: { stage: Stage; caption: string }) => void }) {
   if (step === 'warmup') return <p className="text-[15px] leading-snug">{lesson.warmup}</p>;
   if (step === 'drill')
     return (
       <>
-        <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:text-mist">
-          {lesson.steps.map((s) => (
-            <li key={s}>{s}</li>
+        <ol className="space-y-3">
+          {lesson.steps.map((s, i) => (
+            <li key={s} className="space-y-1.5">
+              <p className="flex gap-2 text-[14.5px] leading-snug">
+                <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-azure text-[11px] font-bold text-night">{i + 1}</span>
+                <span>{s}</span>
+              </p>
+              <Figure lesson={lesson} stage={(i + 1) as Stage} caption={`Step ${i + 1}: ${s}`} onZoom={onZoom} />
+            </li>
           ))}
         </ol>
-        <p className="mt-4 rounded-2xl bg-raised/80 p-3 text-[14px] leading-snug text-snow/90">{lesson.tip}</p>
+        <p className="mt-3 rounded-xl bg-white/10 p-3 text-[13.5px] leading-snug">{lesson.tip}</p>
       </>
     );
-  if (step === 'check')
-    return <p className="text-[15px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
+  if (step === 'check') return <p className="text-[15px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
   if (step === 'selfcheck')
     return (
       <>
         <p className="mb-2 text-[15px] font-semibold">Ask yourself:</p>
-        <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-mist">
+        <ul className="list-disc space-y-2 pl-5 text-[14.5px] leading-snug marker:text-mist">
           {lesson.rubric.map((r) => (
             <li key={r.id}>{r.text}</li>
           ))}
@@ -54,37 +81,86 @@ function Body({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
   return <p className="text-[15px]">Session saved to your library.</p>;
 }
 
+function Example({ lesson, onZoom }: { lesson: Lesson; onZoom: (f: { stage: Stage; caption: string }) => void }) {
+  const c = CONTENT[lesson.id];
+  return (
+    <div className="space-y-3">
+      <Figure lesson={lesson} stage="example" caption={`Annotated example: ${lesson.title}`} onZoom={onZoom} />
+      <ol className="space-y-2">
+        {c.notes.map((n, i) => (
+          <li key={n} className="flex gap-2 text-[13.5px] leading-snug">
+            <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-bold text-white">{i + 1}</span>
+            <span>{n}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Sources({ lesson }: { lesson: Lesson }) {
+  const c = CONTENT[lesson.id];
+  return (
+    <ul className="space-y-3">
+      {c.refs.map((r) => (
+        <li key={r.source} className="rounded-xl bg-white/10 p-3">
+          <p className="text-[13.5px] font-semibold">{r.source}</p>
+          <p className="text-[12.5px] text-white/70">{r.author}</p>
+          <p className="mt-1.5 text-[13.5px] leading-snug">{r.takeaway}</p>
+        </li>
+      ))}
+      <li className="text-[12.5px] leading-snug text-white/70">Method: {lesson.method}.</li>
+    </ul>
+  );
+}
+
+function Lightbox({ lesson, fig, onClose }: { lesson: Lesson; fig: { stage: Stage; caption: string }; onClose: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={fig.caption} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-[760px] overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <FigureSvg lessonId={lesson.id} stage={fig.stage} title={fig.caption} />
+      </div>
+      <p className="max-w-[760px] text-center text-[15px] text-snow">{fig.caption}</p>
+      <button type="button" autoFocus className="pill h-11 px-6" onClick={onClose}>Close</button>
+    </div>
+  );
+}
+
+function Content({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
+  const [tab, setTab] = useState<Tab>('guide');
+  const [zoom, setZoom] = useState<{ stage: Stage; caption: string } | null>(null);
+  return (
+    <>
+      <div role="tablist" aria-label="Lesson sections" className="mb-3 flex gap-1 rounded-full bg-white/10 p-1">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`h-11 flex-1 rounded-full text-[14px] font-semibold ${tab === t.id ? 'bg-white text-[#121214]' : 'text-white/80'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {tab === 'guide' && <Guide lesson={lesson} step={step} onZoom={setZoom} />}
+        {tab === 'example' && <Example lesson={lesson} onZoom={setZoom} />}
+        {tab === 'sources' && <Sources lesson={lesson} />}
+      </div>
+      {zoom && <Lightbox lesson={lesson} fig={zoom} onClose={() => setZoom(null)} />}
+    </>
+  );
+}
+
 export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson; step: SessionStep; orientation: 'landscape' | 'portrait'; dock: DockState }) {
   const [open, setOpen] = useState(false);
   const current = stageIndex(step);
 
   const ticks = (
-    <ol className={orientation === 'landscape' ? 'flex flex-col gap-2' : 'flex gap-1.5'} aria-label="Session progress">
+    <ol className="flex gap-1" aria-label="Session progress">
       {STAGES.map((s, i) => (
-        <li
-          key={s.label}
-          aria-current={i === current ? 'step' : undefined}
-          className={`flex items-center gap-2.5 text-[13px] ${i === current ? 'font-semibold text-snow' : 'text-mist'}`}
-        >
-          <span
-            aria-hidden="true"
-            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] leading-none ${i < current ? 'bg-mint text-night' : i === current ? 'bg-azure ring-4 ring-azure/25' : 'bg-raised'}`}
-          >
-            {i < current ? '✓' : ''}
-          </span>
-          <span className={orientation === 'portrait' ? 'hidden min-[900px]:inline' : ''}>{s.label}</span>
+        <li key={s.label} aria-current={i === current ? 'step' : undefined} className="flex-1" title={s.label}>
+          <span className="sr-only">{s.label}{i < current ? ' (done)' : i === current ? ' (current)' : ''}</span>
+          <span aria-hidden="true" className={`block h-1 rounded-full ${i < current ? 'bg-mint' : i === current ? 'bg-azure' : 'bg-white/20'}`} />
         </li>
       ))}
     </ol>
-  );
-
-  const source = (
-    <p className="text-sm text-mist">
-      Method: {lesson.method}.{' '}
-      <a className="inline-block py-3 text-azure underline" href={lesson.sourceUrl} target="_blank" rel="noreferrer">
-        Read the source
-      </a>
-    </p>
   );
 
   if (orientation === 'landscape') {
@@ -97,29 +173,22 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
         style={{ width: dock.w, ...(floating ? { left: dock.x, top: dock.y, height: dock.h ?? undefined } : null) }}
         className={
           floating
-            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-[22px] bg-card/85 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.45)] ring-1 ring-white/10 backdrop-blur-xl'
-            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-card/90 text-snow ring-1 ring-white/5 backdrop-blur-xl ${right ? 'order-last' : ''}`
+            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-[22px] bg-night/60 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.35)] ring-1 ring-white/15 backdrop-blur-2xl backdrop-brightness-[0.6]'
+            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-night/70 text-snow ring-1 ring-white/10 backdrop-blur-2xl backdrop-brightness-[0.6] ${right ? 'order-last' : ''}`
         }
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 pb-12 pt-1">
-          <button
-            aria-label="Move panel"
-            title="Drag to float or dock. Arrow keys dock left or right."
-            className="-mx-4 flex h-11 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing"
-            style={{ touchAction: 'none' }}
-            {...dock.gripProps}
-          >
-            <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-white/30" />
-          </button>
-          <div className="flex flex-wrap gap-1.5 text-[12px]">
-            <span className="rounded-full bg-raised/80 px-2.5 py-0.5">Unit {lesson.unit}</span>
-            <span className="rounded-full bg-azure/20 px-2.5 py-0.5 text-azure">{lesson.skill}</span>
-          </div>
-          <h1 className="text-[21px] font-bold leading-tight tracking-tight">{lesson.title}</h1>
-          {ticks}
-          <div className="flex-1"><Body lesson={lesson} step={step} /></div>
-          {source}
-        </div>
+        <button
+          aria-label="Move panel"
+          title="Drag to float or dock. Arrow keys dock left or right."
+          className="flex h-12 shrink-0 cursor-grab items-center gap-2 px-4 text-left active:cursor-grabbing"
+          style={{ touchAction: 'none' }}
+          {...dock.gripProps}
+        >
+          <span aria-hidden="true" className="h-4 w-1 rounded-full bg-white/35" />
+          <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold tracking-tight">{lesson.title}</h1>
+        </button>
+        <div className="px-4 pb-2">{ticks}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-1"><Content lesson={lesson} step={step} /></div>
         <button
           aria-label="Resize panel"
           title="Drag to resize. Arrow keys also resize."
@@ -143,13 +212,12 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
         onClick={() => setOpen((o) => !o)}
       >
         <span className="truncate text-[19px] font-bold tracking-tight">{lesson.title}</span>
-        {ticks}
+        <span className="w-24 shrink-0">{ticks}</span>
         <span className="rounded-full bg-raised px-3.5 py-2 text-sm">{open ? 'Hide' : 'Steps'}</span>
       </button>
       {open && (
         <div className="absolute inset-x-0 top-[68px] h-[calc(50vh-64px)] overflow-y-auto rounded-[20px] bg-card px-5 pb-4 pt-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
-          <Body lesson={lesson} step={step} />
-          <div className="mt-4">{source}</div>
+          <Content lesson={lesson} step={step} />
         </div>
       )}
     </aside>

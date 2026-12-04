@@ -7,6 +7,8 @@ import { DrawingCanvas, type DrawingCanvasHandle } from './canvas/DrawingCanvas'
 import type { Stroke } from './canvas/strokes';
 import { ReferenceWindow } from './reference/ReferenceWindow';
 import { generateReference } from './reference/params';
+import { FigureSvg, type Stage } from './figures/lessons';
+import { allLessons } from './curriculum/units';
 
 /** Isolated component pages for end-to-end tests: /?harness=<name>. */
 function SessionHarness() {
@@ -26,6 +28,26 @@ function SessionHarness() {
 export function Harness({ name }: { name: string }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   if (name === 'session') return <SessionHarness />;
+  if (name === 'figures') {
+    const only = new URLSearchParams(location.search).get('lesson');
+    const stages: Stage[] = [1, 2, 3, 4, 'example'];
+    return (
+      <div className="h-full w-full overflow-auto bg-night p-4 text-snow">
+        {allLessons().filter((l) => !only || l.id === only).map((l) => (
+          <section key={l.id} className="mb-6">
+            <h2 className="mb-2 text-sm font-semibold">{l.id} {l.title}</h2>
+            <div className="grid grid-cols-5 gap-2">
+              {stages.map((st) => (
+                <div key={String(st)} className="overflow-hidden rounded-xl bg-white">
+                  <FigureSvg lessonId={l.id} stage={st} title={`${l.title} ${st}`} />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
   const canvas = useRef<DrawingCanvasHandle>(null);
   useEffect(() => {
     (window as unknown as { __toPng: () => Promise<Blob> }).__toPng = () => canvas.current!.toPng();

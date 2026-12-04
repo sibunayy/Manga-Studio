@@ -43,7 +43,7 @@ test('dragging the grip floats the panel over the page, and the page grows', asy
   expect(after).toBeGreaterThan(before + 200);
   const b = (await panel.boundingBox())!;
   expect(b.x).toBeGreaterThan(300);
-  await expect(panel).toHaveCSS('background-color', /0\.85\)$/);
+  await expect(panel).toHaveCSS('background-color', /0\.6\)$/);
 });
 
 test('letting go near the right edge docks the panel on the right', async ({ page }) => {
@@ -117,4 +117,16 @@ test('arrow keys on the corner resize, and the size is remembered', async ({ pag
   await page.reload();
   await page.getByRole('button', { name: /^(Continue|Try again): / }).click();
   expect(Math.round((await page.getByTestId('coach-panel').boundingBox())!.width)).toBe(280);
+});
+
+test('lesson figures and sources live inside the panel, with no external link', async ({ page }) => {
+  await page.goto('/?harness=session&fresh=1&lesson=u2-l1');
+  const panel = page.getByTestId('coach-panel');
+  await expect(panel.getByRole('tab', { name: 'Sources' })).toBeVisible();
+  await expect(panel.locator('a[href^="http"]')).toHaveCount(0);
+  await panel.getByRole('tab', { name: 'Example' }).click();
+  await panel.getByRole('button', { name: /Enlarge figure/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
