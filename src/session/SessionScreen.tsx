@@ -8,6 +8,7 @@ import { CoachPanel } from './CoachPanel';
 import { AttemptsDrawer } from './AttemptsDrawer';
 import type { Stroke } from '../canvas/strokes';
 import { useSession } from './useSession';
+import { useCoachDock } from './useCoachDock';
 import { PillSlider } from '../ui/PillSlider';
 import { ChevronLeftIcon, EraserIcon, PencilIcon, RedoIcon, UndoIcon } from '../ui/icons';
 import { DEFAULT_SIZE_SLIDER, opacityFromSlider, sizeFromSlider } from '../canvas/brush';
@@ -43,6 +44,8 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   const orientation = useOrientation();
   const canvas = useRef<DrawingCanvasHandle>(null);
   const area = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const coachDock = useCoachDock(stage);
   const [tool, setTool] = useState<Tool>('pencil');
   const [sliders, setSliders] = useState(START);
   const [redo, setRedo] = useState<Stroke[]>([]);
@@ -134,8 +137,15 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
       data-ghost={ghost ? 'on' : 'off'}
       className="relative h-full w-full bg-night"
     >
-      <div className={`absolute inset-0 flex gap-2.5 p-2.5 ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}>
-        <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} />
+      <div ref={stage} className={`absolute inset-0 flex gap-2.5 p-2.5 ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}>
+        <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} dock={coachDock} />
+        {orientation === 'landscape' && coachDock.hint && (
+          <div
+            aria-hidden="true"
+            data-testid="dock-hint"
+            className={`pointer-events-none absolute inset-y-2.5 z-20 w-[240px] rounded-[22px] bg-azure/15 ring-2 ring-azure/70 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
+          />
+        )}
         <div ref={area} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
           <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} />
           <CheckOverlay lines={overlay} visible={s.step === 'check'} />

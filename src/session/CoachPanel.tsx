@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import type { Lesson } from '../curriculum/types';
 import type { SessionStep } from './types';
+import { COACH_W, type Dock } from './useCoachDock';
+
+interface DockState {
+  dock: Dock;
+  x: number;
+  y: number;
+  gripProps: React.HTMLAttributes<HTMLElement>;
+}
 
 const STAGES: { label: string; steps: SessionStep[] }[] = [
   { label: 'Warm-up', steps: ['warmup'] },
@@ -14,36 +22,36 @@ function stageIndex(step: SessionStep): number {
 }
 
 function Body({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
-  if (step === 'warmup') return <p className="text-[17px] leading-relaxed">{lesson.warmup}</p>;
+  if (step === 'warmup') return <p className="text-[15px] leading-snug">{lesson.warmup}</p>;
   if (step === 'drill')
     return (
       <>
-        <ol className="list-decimal space-y-2.5 pl-5 text-[17px] leading-relaxed marker:text-mist">
+        <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:text-mist">
           {lesson.steps.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ol>
-        <p className="mt-5 rounded-2xl bg-raised p-4 text-[15px] leading-relaxed text-snow/90">{lesson.tip}</p>
+        <p className="mt-4 rounded-2xl bg-raised/80 p-3 text-[14px] leading-snug text-snow/90">{lesson.tip}</p>
       </>
     );
   if (step === 'check')
-    return <p className="text-[17px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
+    return <p className="text-[15px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
   if (step === 'selfcheck')
     return (
       <>
-        <p className="mb-2 text-[17px] font-semibold">Ask yourself:</p>
-        <ul className="list-disc space-y-2.5 pl-5 text-[17px] leading-relaxed marker:text-mist">
+        <p className="mb-2 text-[15px] font-semibold">Ask yourself:</p>
+        <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-mist">
           {lesson.rubric.map((r) => (
             <li key={r.id}>{r.text}</li>
           ))}
         </ul>
       </>
     );
-  if (step === 'payoff') return <p className="text-[17px] leading-relaxed">{lesson.payoff}</p>;
-  return <p className="text-[17px]">Session saved to your library.</p>;
+  if (step === 'payoff') return <p className="text-[15px] leading-relaxed">{lesson.payoff}</p>;
+  return <p className="text-[15px]">Session saved to your library.</p>;
 }
 
-export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step: SessionStep; orientation: 'landscape' | 'portrait' }) {
+export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson; step: SessionStep; orientation: 'landscape' | 'portrait'; dock: DockState }) {
   const [open, setOpen] = useState(false);
   const current = stageIndex(step);
 
@@ -53,7 +61,7 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
         <li
           key={s.label}
           aria-current={i === current ? 'step' : undefined}
-          className={`flex items-center gap-2.5 text-[14px] ${i === current ? 'font-semibold text-snow' : 'text-mist'}`}
+          className={`flex items-center gap-2.5 text-[13px] ${i === current ? 'font-semibold text-snow' : 'text-mist'}`}
         >
           <span
             aria-hidden="true"
@@ -77,13 +85,32 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
   );
 
   if (orientation === 'landscape') {
+    const floating = dock.dock === 'float';
     return (
-      <aside data-testid="coach-panel" className="flex h-full w-[280px] shrink-0 flex-col gap-5 overflow-y-auto rounded-[22px] bg-card p-5 text-snow">
-        <div className="flex flex-wrap gap-2 text-[13px]">
-          <span className="rounded-full bg-raised px-3 py-1">Unit {lesson.unit}</span>
-          <span className="rounded-full bg-azure/20 px-3 py-1 text-azure">{lesson.skill}</span>
+      <aside
+        data-testid="coach-panel"
+        data-dock={dock.dock}
+        style={{ width: COACH_W, ...(floating ? { left: dock.x, top: dock.y } : null) }}
+        className={
+          floating
+            ? 'absolute z-30 flex max-h-[72%] flex-col gap-3 overflow-y-auto rounded-[22px] bg-card/85 p-4 pt-1 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.45)] ring-1 ring-white/10 backdrop-blur-xl'
+            : `flex h-full shrink-0 flex-col gap-3 overflow-y-auto rounded-[22px] bg-card/90 p-4 pt-1 text-snow ring-1 ring-white/5 backdrop-blur-xl ${dock.dock === 'right' ? 'order-last' : ''}`
+        }
+      >
+        <button
+          aria-label="Move panel"
+          title="Drag to float or dock. Arrow keys dock left or right."
+          className="-mx-4 flex h-11 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing"
+          style={{ touchAction: 'none' }}
+          {...dock.gripProps}
+        >
+          <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-white/30" />
+        </button>
+        <div className="flex flex-wrap gap-1.5 text-[12px]">
+          <span className="rounded-full bg-raised/80 px-2.5 py-0.5">Unit {lesson.unit}</span>
+          <span className="rounded-full bg-azure/20 px-2.5 py-0.5 text-azure">{lesson.skill}</span>
         </div>
-        <h1 className="text-[26px] font-bold leading-tight tracking-tight">{lesson.title}</h1>
+        <h1 className="text-[21px] font-bold leading-tight tracking-tight">{lesson.title}</h1>
         {ticks}
         <div className="flex-1"><Body lesson={lesson} step={step} /></div>
         {source}
