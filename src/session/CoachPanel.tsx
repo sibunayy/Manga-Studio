@@ -14,32 +14,32 @@ function stageIndex(step: SessionStep): number {
 }
 
 function Body({ lesson, step }: { lesson: Lesson; step: SessionStep }) {
-  if (step === 'warmup') return <p className="text-base leading-relaxed">{lesson.warmup}</p>;
+  if (step === 'warmup') return <p className="text-[17px] leading-relaxed">{lesson.warmup}</p>;
   if (step === 'drill')
     return (
       <>
-        <ol className="list-decimal space-y-2 pl-5 text-base leading-relaxed">
+        <ol className="list-decimal space-y-2.5 pl-5 text-[17px] leading-relaxed marker:font-bold">
           {lesson.steps.map((s) => (
             <li key={s}>{s}</li>
           ))}
         </ol>
-        <p className="mt-4 rounded-lg bg-white/60 p-3 text-sm leading-relaxed text-chrome-3">{lesson.tip}</p>
+        <p className="mt-5 border-l-[5px] border-blue bg-panel p-3 text-[15px] leading-relaxed">{lesson.tip}</p>
       </>
     );
   if (step === 'check')
-    return <p className="text-base leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
+    return <p className="text-[17px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
   if (step === 'selfcheck')
     return (
       <>
-        <p className="mb-2 text-base">Ask yourself:</p>
-        <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed">
+        <p className="mb-2 text-base font-bold">Ask yourself:</p>
+        <ul className="list-disc space-y-2.5 pl-5 text-[17px] leading-relaxed">
           {lesson.rubric.map((r) => (
             <li key={r.id}>{r.text}</li>
           ))}
         </ul>
       </>
     );
-  if (step === 'payoff') return <p className="text-base leading-relaxed">{lesson.payoff}</p>;
+  if (step === 'payoff') return <p className="text-[17px] leading-relaxed">{lesson.payoff}</p>;
   return <p className="text-base">Session saved to your library.</p>;
 }
 
@@ -48,24 +48,29 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
   const current = stageIndex(step);
 
   const ticks = (
-    <ol className="flex gap-2" aria-label="Session progress">
+    <ol className={orientation === 'landscape' ? 'flex flex-col gap-1.5' : 'flex gap-1.5'} aria-label="Session progress">
       {STAGES.map((s, i) => (
         <li
           key={s.label}
           aria-current={i === current ? 'step' : undefined}
-          className={`rounded-full px-2 py-1 text-xs ${i < current ? 'bg-chrome-1 text-chrome-3' : i === current ? 'bg-ink text-paper' : 'text-chrome-2'}`}
+          className={`flex items-center gap-2.5 text-sm ${i === current ? 'font-bold text-sumi' : i < current ? 'text-sumi-2' : 'text-sumi-2/70'}`}
         >
-          {i < current ? '✓ ' : ''}
-          {s.label}
+          <span
+            aria-hidden="true"
+            className={`flex h-5 w-5 shrink-0 items-center justify-center border-2 border-sumi text-[11px] leading-none ${i < current ? 'bg-sumi text-sheet' : i === current ? 'bg-blue' : 'bg-panel'}`}
+          >
+            {i < current ? '✓' : ''}
+          </span>
+          <span className={orientation === 'portrait' ? 'hidden min-[900px]:inline' : ''}>{s.label}</span>
         </li>
       ))}
     </ol>
   );
 
   const source = (
-    <p className="text-sm text-chrome-2">
+    <p className="text-sm text-sumi-2">
       Method: {lesson.method}.{' '}
-      <a className="inline-block py-3 text-chrome-3 underline" href={lesson.sourceUrl} target="_blank" rel="noreferrer">
+      <a className="inline-block py-3 font-bold text-blue-deep underline" href={lesson.sourceUrl} target="_blank" rel="noreferrer">
         Read the source
       </a>
     </p>
@@ -73,9 +78,12 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
 
   if (orientation === 'landscape') {
     return (
-      <aside data-testid="coach-panel" className="flex h-full w-[280px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-chrome-1 bg-paper p-5">
-        <p className="text-sm text-chrome-2">Unit {lesson.unit} · {lesson.skill}</p>
-        <h1 className="text-xl font-medium">{lesson.title}</h1>
+      <aside data-testid="coach-panel" className="flex h-full w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r-[3px] border-sumi bg-sheet p-5">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-[4px] bg-sumi px-2 py-1 text-sheet">Unit {lesson.unit}</span>
+          <span className="rounded-[4px] border-2 border-blue-deep px-2 py-0.5 text-blue-deep">{lesson.skill}</span>
+        </div>
+        <h1 className="font-display text-[26px] leading-[1.1]">{lesson.title}</h1>
         {ticks}
         <div className="flex-1"><Body lesson={lesson} step={step} /></div>
         {source}
@@ -84,18 +92,18 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
   }
 
   return (
-    <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 border-b border-chrome-1 bg-paper">
+    <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 border-b-[3px] border-sumi bg-sheet">
       <button
         className="flex h-16 w-full items-center justify-between gap-3 px-4 text-left"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="truncate text-base font-medium">{lesson.title}</span>
+        <span className="truncate font-display text-lg">{lesson.title}</span>
         {ticks}
-        <span className="text-sm text-chrome-2">{open ? 'Hide' : 'Steps'}</span>
+        <span className="rounded-[4px] border-2 border-sumi px-2.5 py-1.5 text-sm">{open ? 'Hide' : 'Steps'}</span>
       </button>
       {open && (
-        <div className="absolute inset-x-0 top-16 h-[calc(50vh-64px)] overflow-y-auto border-b border-chrome-1 bg-paper px-4 pb-4">
+        <div className="absolute inset-x-0 top-16 h-[calc(50vh-64px)] overflow-y-auto border-b-[3px] border-sumi bg-sheet px-4 pb-4 pt-3">
           <Body lesson={lesson} step={step} />
           <div className="mt-4">{source}</div>
         </div>

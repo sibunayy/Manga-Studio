@@ -16,23 +16,46 @@ export function TodayScreen({ onStart, go }: { onStart: (l: Lesson) => void; go:
   }, []);
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 p-8">
-      <p className="text-base text-chrome-2">Today</p>
-      {next && (
-        <>
-          <button
-            className="min-h-24 max-w-xl rounded-2xl bg-ink px-10 py-6 text-2xl text-paper"
-            onClick={() => onStart(next.lesson)}
-          >
-            {LABEL[next.reason]}: {next.lesson.title}
-          </button>
-          <p className="text-base text-chrome-3">Unit {next.lesson.unit} · {next.lesson.skill} · about 20 minutes</p>
-        </>
+    <div className="grid h-full grid-cols-1 grid-rows-[minmax(0,2fr)_minmax(0,1fr)] gap-4 p-4 landscape:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] landscape:grid-rows-2">
+      {next ? (
+        <button
+          aria-label={`${LABEL[next.reason]}: ${next.lesson.title}`}
+          onClick={() => onStart(next.lesson)}
+          className="panel ink-in relative col-span-1 flex flex-col justify-between overflow-hidden p-7 text-left landscape:row-span-2"
+        >
+          <span aria-hidden="true" className="tone tone-fade absolute inset-0" />
+          <span aria-hidden="true" className="relative flex items-center gap-3 text-base">
+            <span className="rounded-[4px] bg-sumi px-3 py-1.5 text-sheet">Unit {next.lesson.unit}</span>
+            <span className="rounded-[4px] border-2 border-blue-deep bg-panel px-3 py-1.5 text-blue-deep">{next.lesson.skill}</span>
+          </span>
+          <span aria-hidden="true" className="relative max-w-[16ch] font-display text-[clamp(40px,7vw,84px)] leading-[1.02] tracking-tight">
+            {next.lesson.title}
+          </span>
+          <span aria-hidden="true" className="relative flex flex-wrap items-center gap-4">
+            <span className="btn btn-ink text-xl">{LABEL[next.reason]}</span>
+            <span className="rounded-[4px] bg-panel/90 px-2 py-1 text-base text-sumi-2">about 20 minutes</span>
+          </span>
+        </button>
+      ) : (
+        <div className="panel ink-in" />
       )}
-      <div className="flex gap-3">
-        <button className="h-12 rounded-xl border border-chrome-1 bg-white px-5 text-base" onClick={() => go('map')}>Lesson map</button>
-        <button className="h-12 rounded-xl border border-chrome-1 bg-white px-5 text-base" onClick={() => go('library')}>Library</button>
-      </div>
+      <button onClick={() => go('map')} className="panel ink-in relative flex flex-col justify-end overflow-hidden p-6 text-left">
+        <span aria-hidden="true" className="tone tone-fade tone-soft absolute inset-0" />
+        <span aria-hidden="true" className="absolute inset-x-6 top-6 flex gap-2">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className={`h-8 flex-1 border-2 border-sumi ${i === 0 ? 'bg-blue' : ''}`} />
+          ))}
+        </span>
+        <span className="font-display text-3xl">Lesson map</span>
+      </button>
+      <button onClick={() => go('library')} className="panel ink-in relative flex flex-col justify-end overflow-hidden p-6 text-left">
+        <span aria-hidden="true" className="tone tone-fade tone-soft absolute inset-0" />
+        <span aria-hidden="true" className="absolute inset-x-6 top-6 flex gap-2">
+          <span className="h-16 flex-1 border-2 border-sumi bg-tone" />
+          <span className="h-16 flex-1 border-2 border-sumi bg-panel" />
+        </span>
+        <span className="font-display text-3xl">Library</span>
+      </button>
     </div>
   );
 }
