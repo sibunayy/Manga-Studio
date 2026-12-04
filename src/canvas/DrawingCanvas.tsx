@@ -55,7 +55,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     return Math.min(r.width, r.height) || 1;
   };
 
-  const redraw = useCallback(() => {
+  const redraw = useCallback((withGhosts = true) => {
     const c = canvasRef.current;
     if (!c) return;
     const ctx = c.getContext('2d')!;
@@ -64,7 +64,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     ctx.clearRect(0, 0, c.width, c.height);
     const s = scale();
     ctx.globalAlpha = 0.2;
-    for (const layer of ghostLayers) for (const st of layer) drawStroke(ctx, st, s, baseWidth);
+    if (withGhosts) for (const layer of ghostLayers) for (const st of layer) drawStroke(ctx, st, s, baseWidth);
     ctx.globalAlpha = 1;
     for (const st of strokesRef.current) drawStroke(ctx, st, s, baseWidth);
     if (active.current) drawStroke(ctx, active.current.stroke, s, baseWidth);
@@ -87,13 +87,15 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     return () => ro.disconnect();
   }, [resize]);
 
-  useEffect(redraw, [strokes, redraw]);
+  useEffect(() => redraw(), [strokes, redraw]);
 
   useImperativeHandle(ref, () => ({
     toPng: () =>
-      new Promise<Blob>((resolve, reject) =>
-        canvasRef.current!.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png'),
-      ),
+      new Promise<Blob>((resolve, reject) => {
+        redraw(false);
+        canvasRef.current!.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+        redraw(true);
+      }),
   }));
 
   const toPoint = (e: PointerEvent): Point => {

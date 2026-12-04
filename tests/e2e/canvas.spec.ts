@@ -54,3 +54,20 @@ test('canvas backing width equals css width × devicePixelRatio', async ({ page 
   }, CANVAS);
   expect(r.w).toBe(Math.round(r.css * r.dpr));
 });
+
+test('exported png leaves out ghost layers', async ({ page }) => {
+  await page.goto('/?harness=canvas&ghost=1');
+  await page.waitForSelector(CANVAS);
+  const inked = await page.evaluate(async () => {
+    const blob = await (window as unknown as { __toPng: () => Promise<Blob> }).__toPng();
+    const bmp = await createImageBitmap(blob);
+    const c = new OffscreenCanvas(bmp.width, bmp.height);
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(bmp, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  });
+  expect(inked).toBe(0);
+});

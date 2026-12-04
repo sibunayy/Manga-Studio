@@ -18,6 +18,7 @@ interface SessionState {
   startedAt: number;
   error: string | null;
   saving: boolean;
+  savedCount: number;
   start(lesson: Lesson, seed?: number): void;
   resume(draft: Draft): boolean;
   setStrokes(s: Stroke[]): void;
@@ -45,7 +46,7 @@ export const useSession = create<SessionState>((set, get) => {
         id: newId(), lessonId: lesson.id, kind, verdict, startedAt, finishedAt: Date.now(),
         png, strokesJson: serialise(strokes), reference,
       });
-      set({ error: null, saving: false });
+      set((st) => ({ error: null, saving: false, savedCount: st.savedCount + 1 }));
       return true;
     } catch (e) {
       set({ error: e instanceof SaveError ? e.message : "Couldn't save. Your drawing is still here.", saving: false });
@@ -62,6 +63,7 @@ export const useSession = create<SessionState>((set, get) => {
     startedAt: 0,
     error: null,
     saving: false,
+    savedCount: 0,
 
     start(lesson, seed = newSeed()) {
       set({

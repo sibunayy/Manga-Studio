@@ -5,6 +5,8 @@ import { constructionLines } from '../reference/construction';
 import { fitOverlay } from '../check/fitOverlay';
 import { CheckOverlay } from '../check/CheckOverlay';
 import { CoachPanel } from './CoachPanel';
+import { AttemptsDrawer } from './AttemptsDrawer';
+import type { Stroke } from '../canvas/strokes';
 import { useSession } from './useSession';
 
 function useOrientation(): 'landscape' | 'portrait' {
@@ -29,6 +31,8 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   const canvas = useRef<DrawingCanvasHandle>(null);
   const area = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<'pencil' | 'eraser'>('pencil');
+  const [ghost, setGhost] = useState<Stroke[] | null>(null);
+  const ghostLayers = useMemo(() => (ghost ? [ghost] : []), [ghost]);
 
   useEffect(() => {
     const id = setInterval(() => void useSession.getState().persistDraft(), AUTOSAVE_MS);
@@ -86,11 +90,12 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
       data-testid="session"
       data-step={s.step}
       data-stroke-count={s.strokes.length}
+      data-ghost={ghost ? 'on' : 'off'}
       className={`relative flex h-full w-full ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}
     >
       <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} />
       <div ref={area} className="relative min-h-0 min-w-0 flex-1">
-        <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={s.setStrokes} tool={tool} />
+        <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={s.setStrokes} tool={tool} ghostLayers={ghostLayers} />
         <CheckOverlay lines={overlay} visible={s.step === 'check'} />
         {s.step === 'done' && (
           <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center text-xl">
@@ -105,6 +110,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
             </button>
           )}
         </div>
+        {s.step !== 'done' && <AttemptsDrawer lessonId={s.lesson.id} refreshKey={s.savedCount} onGhost={setGhost} />}
         {s.error && (
           <p role="alert" className="absolute inset-x-0 bottom-20 mx-auto w-fit rounded-xl bg-white px-4 py-3 text-base text-ink">
             {s.error}
