@@ -19,16 +19,24 @@ interface SessionState {
   error: string | null;
   saving: boolean;
   savedCount: number;
+  draftFailures: number;
   start(lesson: Lesson, seed?: number): void;
   resume(draft: Draft): boolean;
   setStrokes(s: Stroke[]): void;
   setCamera(c: CameraState): void;
   next(): void;
   check(): void;
-  verdict(v: Verdict, png: Blob): Promise<void>;
-  finish(png: Blob): Promise<void>;
+  verdict(v: Verdict, images: () => Promise<Images>): Promise<void>;
+  finish(images: () => Promise<Images>): Promise<void>;
   persistDraft(): Promise<void>;
 }
+
+export interface Images {
+  png: Blob;
+  thumb: Blob;
+}
+
+const SAVE_ERROR = "Couldn't save. Your drawing is still here.";
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -37,20 +45,21 @@ function newId(): string {
 }
 
 export const useSession = create<SessionState>((set, get) => {
-  async function save(kind: Attempt['kind'], png: Blob, verdict?: Verdict): Promise<boolean> {
+  /** Caller must have set saving=true synchronously before calling. */
+  async function save(kind: Attempt['kind'], images: () => Promise<Images>, verdict?: Verdict): Promise<boolean> {
     const { lesson, strokes, reference, startedAt } = get();
     if (!lesson) return false;
-    set({ saving: true });
     try {
+      const { png, thumb } = await images();
       await saveAttempt({
         id: newId(), lessonId: lesson.id, kind, verdict, startedAt, finishedAt: Date.now(),
-        png, strokesJson: serialise(strokes), reference,
+        png, thumb, strokesJson: serialise(strokes), reference,
       });
       set((st) => ({ error: null, saving: false, savedCount: st.savedCount + 1 }));
       if (get().savedCount === 1) void requestPersistence().catch(() => false);
       return true;
     } catch (e) {
-      set({ error: e instanceof SaveError ? e.message : "Couldn't save. Your drawing is still here.", saving: false });
+      set({ error: e instanceof SaveError ? e.message : SAVE_ERROR, saving: false });
       return false;
     }
   }
@@ -65,6 +74,7 @@ export const useSession = create<SessionState>((set, get) => {
     error: null,
     saving: false,
     savedCount: 0,
+    draftFailures: 0,
 
     start(lesson, seed = newSeed()) {
       set({
@@ -80,7 +90,10 @@ export const useSession = create<SessionState>((set, get) => {
       return true;
     },
 
-    setStrokes: (strokes) => set({ strokes }),
+    setStrokes(strokes) {
+      set({ strokes });
+      void get().persistDraft();
+    },
     setCamera: (camera) => set({ camera }),
 
     next() {
@@ -93,10 +106,11 @@ export const useSession = create<SessionState>((set, get) => {
       set({ step: transition(get().step, { type: 'CHECK' }) });
     },
 
-    async verdict(v, png) {
-      const { step, lesson, reference } = get();
-      if (step !== 'selfcheck' || !lesson) return;
-      if (!(await save('drill', png, v))) return;
+    async verdict(v, images) {
+      const { step, lesson, reference, saving } = get();
+      if (step !== 'selfcheck' || !lesson || saving) return;
+      set({ saving: true });
+      if (!(await save('drill', images, v))) return;
       const nextStep = transition(step, { type: 'VERDICT', verdict: v });
       set({
         step: nextStep,
@@ -108,11 +122,12 @@ export const useSession = create<SessionState>((set, get) => {
       await get().persistDraft();
     },
 
-    async finish(png) {
-      if (get().step !== 'payoff') return;
-      if (!(await save('payoff', png))) return;
+    async finish(images) {
+      if (get().step !== 'payoff' || get().saving) return;
+      set({ saving: true });
+      if (!(await save('payoff', images))) return;
       set({ step: transition('payoff', { type: 'FINISH' }), strokes: [] });
-      await clearDraft();
+      await clearDraft().catch(() => undefined);
     },
 
     async persistDraft() {
@@ -120,8 +135,10 @@ export const useSession = create<SessionState>((set, get) => {
       if (!lesson || step === 'done') return;
       try {
         await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, savedAt: Date.now() });
+        if (get().draftFailures) set({ draftFailures: 0 });
       } catch {
-        /* a failed draft write is retried on the next autosave */
+        const n = get().draftFailures + 1;
+        set(n >= 2 ? { draftFailures: n, error: SAVE_ERROR } : { draftFailures: n });
       }
     },
   };

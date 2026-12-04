@@ -6,11 +6,11 @@ vi.mock('idb-keyval', async (importOriginal) => {
   const real = await importOriginal<typeof import('idb-keyval')>();
   return { ...real, set: vi.fn(real.set) };
 });
-import { saveAttempt, listAttempts, saveDraft, loadDraft, clearDraft, SaveError, resetLibraryForTests, type Attempt } from '../../src/library/db';
+import { saveAttempt, listAttempts, saveDraft, loadDraft, clearDraft, SaveError, resetLibraryForTests, getAttemptPng, type NewAttempt } from '../../src/library/db';
 
-const attempt = (id: string, lessonId: string, finishedAt: number): Attempt => ({
+const attempt = (id: string, lessonId: string, finishedAt: number): NewAttempt => ({
   id, lessonId, kind: 'drill', verdict: 'got-it', startedAt: finishedAt - 1000, finishedAt,
-  png: new Blob(['x'], { type: 'image/png' }), strokesJson: '[]', reference: null,
+  png: new Blob(['x'], { type: 'image/png' }), thumb: new Blob(['t'], { type: 'image/png' }), strokesJson: '[]', reference: null,
 });
 
 beforeEach(async () => {
@@ -50,8 +50,34 @@ describe('png storage', () => {
     const a = attempt('p', 'u1-l1', 1);
     a.png = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
     await saveAttempt(a);
-    const [back] = await listAttempts();
-    expect(back.png.type).toBe('image/png');
-    expect([...new Uint8Array(await back.png.arrayBuffer())]).toEqual([1, 2, 3]);
+    const back = (await getAttemptPng('p'))!;
+    expect(back.type).toBe('image/png');
+    expect([...new Uint8Array(await back.arrayBuffer())]).toEqual([1, 2, 3]);
+  });
+});
+
+describe('review fixes: storage', () => {
+  it('reuses one connection per store instead of opening on every call', async () => {
+    const real = indexedDB.open.bind(indexedDB);
+    let opens = 0;
+    indexedDB.open = ((...args: Parameters<typeof real>) => {
+      opens++;
+      return real(...args);
+    }) as typeof indexedDB.open;
+    for (let i = 0; i < 5; i++) await saveDraft({ lessonId: 'u1-l1', step: 'drill', strokesJson: '[]', reference: null, savedAt: i });
+    indexedDB.open = real;
+    expect(opens).toBeLessThanOrEqual(1);
+  });
+
+  it('listed attempts carry a thumbnail and no full png; the full png loads on demand', async () => {
+    const a = attempt('t', 'u1-l1', 1);
+    a.png = new Blob([new Uint8Array([9, 9, 9, 9])], { type: 'image/png' });
+    a.thumb = new Blob([new Uint8Array([7])], { type: 'image/png' });
+    await saveAttempt(a);
+    const [listed] = await listAttempts();
+    expect('png' in listed).toBe(false);
+    expect([...new Uint8Array(await listed.thumb.arrayBuffer())]).toEqual([7]);
+    const full = await getAttemptPng('t');
+    expect([...new Uint8Array(await full!.arrayBuffer())]).toEqual([9, 9, 9, 9]);
   });
 });

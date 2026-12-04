@@ -5,10 +5,10 @@ import { deserialise, type Stroke } from '../canvas/strokes';
 function Thumb({ a, selected, onTap }: { a: Attempt; selected: boolean; onTap: () => void }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
-    const u = URL.createObjectURL(a.png);
+    const u = URL.createObjectURL(a.thumb);
     setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [a.png]);
+  }, [a.thumb]);
   return (
     <button
       data-testid="attempt-thumb"
@@ -18,7 +18,7 @@ function Thumb({ a, selected, onTap }: { a: Attempt; selected: boolean; onTap: (
       onClick={onTap}
       className={`h-20 w-20 shrink-0 overflow-hidden rounded-lg border bg-paper ${selected ? 'border-ink' : 'border-chrome-1'}`}
     >
-      {url && <img src={url} alt="" className="h-full w-full object-contain" />}
+      {url && <img src={url} alt="" loading="lazy" className="h-full w-full object-contain" />}
     </button>
   );
 }

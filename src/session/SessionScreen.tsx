@@ -39,10 +39,14 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
     const onHide = () => {
       if (document.visibilityState === 'hidden') void useSession.getState().persistDraft();
     };
+    const onPageHide = () => void useSession.getState().persistDraft();
     document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      void useSession.getState().persistDraft();
     };
   }, []);
 
@@ -56,7 +60,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   }, [s.step, s.reference, s.lesson, s.camera, s.strokes]);
 
   if (!s.lesson) return null;
-  const png = () => canvas.current!.toPng();
+  const images = async () => ({ png: await canvas.current!.toPng(), thumb: await canvas.current!.toPng(320) });
   const drawing = s.step === 'warmup' || s.step === 'drill' || s.step === 'payoff';
 
   let actions: React.ReactNode;
@@ -73,13 +77,13 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
     case 'selfcheck':
       actions = (
         <>
-          <button className={secondary} disabled={s.saving} onClick={async () => s.verdict('again', await png())}>Again</button>
-          <button className={primary} disabled={s.saving} onClick={async () => s.verdict('got-it', await png())}>Got it</button>
+          <button className={secondary} disabled={s.saving} onClick={() => s.verdict('again', images)}>Again</button>
+          <button className={primary} disabled={s.saving} onClick={() => s.verdict('got-it', images)}>Got it</button>
         </>
       );
       break;
     case 'payoff':
-      actions = <button className={primary} disabled={s.saving} onClick={async () => s.finish(await png())}>Finish</button>;
+      actions = <button className={primary} disabled={s.saving} onClick={() => s.finish(images)}>Finish</button>;
       break;
     default:
       actions = <button className={primary} onClick={onExit}>Done</button>;

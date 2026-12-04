@@ -22,10 +22,12 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    loadDraft().then((d) => {
-      if (d && useSession.getState().resume(d)) go('session');
-      setReady(true);
-    });
+    loadDraft()
+      .then((d) => {
+        if (d && useSession.getState().resume(d)) go('session');
+      })
+      .catch(() => undefined)
+      .finally(() => setReady(true));
   }, [go]);
 
   const start = (lesson: Lesson) => {

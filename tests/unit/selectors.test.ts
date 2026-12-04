@@ -4,7 +4,7 @@ import type { Attempt } from '../../src/library/db';
 
 const DAY = 86_400_000;
 const a = (id: string, lessonId: string, finishedAt: number, kind: Attempt['kind'] = 'drill', verdict: Attempt['verdict'] = 'again'): Attempt => ({
-  id, lessonId, kind, verdict, startedAt: finishedAt - 1, finishedAt, png: new Blob(), strokesJson: '[]', reference: null,
+  id, lessonId, kind, verdict, startedAt: finishedAt - 1, finishedAt, thumb: new Blob(), strokesJson: '[]', reference: null,
 });
 
 describe('library selectors', () => {

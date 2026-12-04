@@ -6,13 +6,13 @@ import { lessonById } from '../curriculum/units';
 function Picture({ a, label }: { a: Attempt; label: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
-    const u = URL.createObjectURL(a.png);
+    const u = URL.createObjectURL(a.thumb);
     setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [a.png]);
+  }, [a.thumb]);
   return (
     <figure className="flex flex-col gap-1">
-      {url && <img src={url} alt={`${label}, ${new Date(a.finishedAt).toLocaleDateString()}`} className="h-40 w-40 rounded-lg border border-chrome-1 bg-white object-contain" />}
+      {url && <img src={url} alt={`${label}, ${new Date(a.finishedAt).toLocaleDateString()}`} loading="lazy" className="h-40 w-40 rounded-lg border border-chrome-1 bg-white object-contain" />}
       <figcaption className="text-sm text-chrome-2">{label}</figcaption>
     </figure>
   );
@@ -26,7 +26,7 @@ function ago(t: number): string {
 export function LibraryScreen({ onBack }: { onBack: () => void }) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   useEffect(() => {
-    listAttempts().then(setAttempts);
+    listAttempts().then(setAttempts, () => setAttempts([]));
   }, []);
 
   const back = <button className="mb-6 h-12 rounded-xl border border-chrome-1 bg-white px-5 text-base" onClick={onBack}>Back</button>;

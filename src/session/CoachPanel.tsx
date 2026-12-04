@@ -84,11 +84,7 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
   }
 
   return (
-    <aside
-      data-testid="coach-panel"
-      className="relative z-30 shrink-0 overflow-hidden border-b border-chrome-1 bg-paper"
-      style={{ height: open ? '50vh' : 64 }}
-    >
+    <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 border-b border-chrome-1 bg-paper">
       <button
         className="flex h-16 w-full items-center justify-between gap-3 px-4 text-left"
         aria-expanded={open}
@@ -99,7 +95,7 @@ export function CoachPanel({ lesson, step, orientation }: { lesson: Lesson; step
         <span className="text-sm text-chrome-2">{open ? 'Hide' : 'Steps'}</span>
       </button>
       {open && (
-        <div className="h-[calc(50vh-64px)] overflow-y-auto px-4 pb-4">
+        <div className="absolute inset-x-0 top-16 h-[calc(50vh-64px)] overflow-y-auto border-b border-chrome-1 bg-paper px-4 pb-4">
           <Body lesson={lesson} step={step} />
           <div className="mt-4">{source}</div>
         </div>

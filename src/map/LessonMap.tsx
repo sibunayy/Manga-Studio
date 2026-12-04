@@ -9,7 +9,7 @@ type State = 'Not started' | 'Practised' | 'Got it';
 export function LessonMap({ onStart, onBack }: { onStart: (l: Lesson) => void; onBack: () => void }) {
   const [states, setStates] = useState<Record<string, State>>({});
   useEffect(() => {
-    listAttempts().then((all) => {
+    listAttempts().catch(() => []).then((all) => {
       const m: Record<string, State> = {};
       for (const s of summaries(all)) if (m[s.lessonId] !== 'Got it') m[s.lessonId] = s.verdict === 'got-it' ? 'Got it' : 'Practised';
       setStates(m);

@@ -10,7 +10,9 @@ const LABEL: Record<NextUp['reason'], string> = { new: 'Continue', again: 'Try a
 export function TodayScreen({ onStart, go }: { onStart: (l: Lesson) => void; go: (r: Route) => void }) {
   const [next, setNext] = useState<NextUp | null>(null);
   useEffect(() => {
-    listAttempts().then((all) => setNext(nextLesson(summaries(all), Date.now())));
+    listAttempts()
+      .catch(() => [])
+      .then((all) => setNext(nextLesson(summaries(all), Date.now())));
   }, []);
 
   return (

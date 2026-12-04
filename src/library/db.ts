@@ -3,6 +3,7 @@ import type { Verdict } from '../curriculum/progression';
 import type { ReferenceParams } from '../reference/params';
 import type { SessionStep } from '../session/types';
 
+/** An attempt as listed: metadata plus a small thumbnail. The full PNG loads on demand with getAttemptPng. */
 export interface Attempt {
   id: string;
   lessonId: string;
@@ -10,10 +11,13 @@ export interface Attempt {
   verdict?: Verdict;
   startedAt: number;
   finishedAt: number;
-  png: Blob;
+  thumb: Blob;
   strokesJson: string;
   reference: ReferenceParams | null;
 }
+
+/** What the session saves: the listed fields plus the full-resolution PNG. */
+export type NewAttempt = Attempt & { png: Blob };
 
 export interface Draft {
   lessonId: string;
@@ -31,8 +35,14 @@ export class SaveError extends Error {
   }
 }
 
-const attempts = () => createStore('manga-studio-attempts', 'attempts');
-const drafts = () => createStore('manga-studio-drafts', 'drafts');
+type Store = ReturnType<typeof createStore>;
+function lazyStore(db: string, name: string): () => Store {
+  let store: Store | null = null;
+  return () => (store ??= createStore(db, name));
+}
+const attempts = lazyStore('manga-studio-attempts', 'attempts');
+const pngs = lazyStore('manga-studio-pngs', 'pngs');
+const drafts = lazyStore('manga-studio-drafts', 'drafts');
 const DRAFT_KEY = 'current';
 
 async function guard<T>(op: () => Promise<T>): Promise<T> {
@@ -43,17 +53,23 @@ async function guard<T>(op: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Stored shape: the PNG as raw bytes, because WebKit can refuse Blobs in IndexedDB (private mode and some contexts). */
-type StoredAttempt = Omit<Attempt, 'png'> & { png: ArrayBuffer; pngType: string };
+/** Images are stored as raw bytes, because WebKit can refuse Blobs in IndexedDB (private mode and some contexts). */
+interface StoredImage { bytes: ArrayBuffer; type: string }
+type StoredAttempt = Omit<Attempt, 'thumb'> & { thumb: StoredImage };
+
+const toStored = async (b: Blob): Promise<StoredImage> => ({ bytes: await blobBytes(b), type: b.type || 'image/png' });
+const fromStored = (i: StoredImage): Blob => new Blob([i.bytes], { type: i.type });
 
 async function blobBytes(b: Blob): Promise<ArrayBuffer> {
   if (typeof b.arrayBuffer === 'function') return b.arrayBuffer();
   return new Response(b).arrayBuffer();
 }
 
-export async function saveAttempt(a: Attempt): Promise<void> {
+export async function saveAttempt(a: NewAttempt): Promise<void> {
   return guard(async () => {
-    const stored: StoredAttempt = { ...a, png: await blobBytes(a.png), pngType: a.png.type || 'image/png' };
+    const { png, thumb, ...meta } = a;
+    await set(a.id, await toStored(png), pngs());
+    const stored: StoredAttempt = { ...meta, thumb: await toStored(thumb) };
     await set(a.id, stored, attempts());
   });
 }
@@ -61,8 +77,13 @@ export async function saveAttempt(a: Attempt): Promise<void> {
 export async function listAttempts(filter?: { lessonId?: string }): Promise<Attempt[]> {
   const all = (await values<StoredAttempt>(attempts()))
     .filter((a) => !filter?.lessonId || a.lessonId === filter.lessonId)
-    .map(({ pngType, ...a }) => ({ ...a, png: new Blob([a.png], { type: pngType }) }));
+    .map((a) => ({ ...a, thumb: fromStored(a.thumb) }));
   return all.sort((a, b) => b.finishedAt - a.finishedAt);
+}
+
+export async function getAttemptPng(id: string): Promise<Blob | null> {
+  const i = await get<StoredImage>(id, pngs());
+  return i ? fromStored(i) : null;
 }
 
 export function saveDraft(d: Draft): Promise<void> {
@@ -84,5 +105,6 @@ export async function requestPersistence(): Promise<boolean> {
 
 export async function resetLibraryForTests(): Promise<void> {
   await clear(attempts());
+  await clear(pngs());
   await clear(drafts());
 }
