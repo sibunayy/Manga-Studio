@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { TodayScreen } from './today/TodayScreen';
 import { LessonMap } from './map/LessonMap';
+import { LibraryScreen } from './library/LibraryScreen';
 import { SessionScreen } from './session/SessionScreen';
 import { useSession } from './session/useSession';
 import { loadDraft } from './library/db';
@@ -37,7 +38,7 @@ export default function App() {
         {ready && route === 'today' && <TodayScreen onStart={start} go={go} />}
         {route === 'map' && <LessonMap onStart={start} onBack={() => go('today')} />}
         {route === 'session' && <SessionScreen onExit={() => go('today')} />}
-        {route === 'library' && <div data-testid="library-placeholder" />}
+        {route === 'library' && <LibraryScreen onBack={() => go('today')} />}
       </main>
     </RouteContext.Provider>
   );
