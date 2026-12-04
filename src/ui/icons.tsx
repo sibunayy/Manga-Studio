@@ -24,3 +24,6 @@ export const GridIcon = () => (
 export const CheckIcon = () => (
   <svg {...base}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
+export const HomeIcon = () => (
+  <svg {...base}><path d="M4 11l8-7 8 7" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></svg>
+);

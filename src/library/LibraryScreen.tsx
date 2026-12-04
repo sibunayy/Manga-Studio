@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { listAttempts, type Attempt } from './db';
 import { beforeAfter, historyByDay, skillMap } from './selectors';
 import { lessonById } from '../curriculum/units';
-import { ChevronLeftIcon } from '../ui/icons';
 
 function Picture({ a, label }: { a: Attempt; label: string }) {
   const [url, setUrl] = useState('');
@@ -24,7 +23,7 @@ function ago(t: number): string {
   return days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
-export function LibraryScreen({ onBack }: { onBack: () => void }) {
+export function LibraryScreen() {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   useEffect(() => {
     listAttempts().then(setAttempts, () => setAttempts([]));
@@ -32,10 +31,6 @@ export function LibraryScreen({ onBack }: { onBack: () => void }) {
 
   const back = (
     <div className="mb-6 flex items-center gap-4">
-      <button className="pill pill-soft pl-3" onClick={onBack}>
-        <ChevronLeftIcon />
-        Back
-      </button>
       <h1 className="text-[34px] font-bold tracking-tight">Library</h1>
     </div>
   );
