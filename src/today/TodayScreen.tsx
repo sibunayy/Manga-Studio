@@ -56,7 +56,7 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
             </button>
           </div>
           <div className="overflow-hidden rounded-2xl bg-white">
-            <FigureSvg lessonId={next.lesson.id} stage="example" title={`Example: ${next.lesson.title}`} />
+            <FigureSvg lessonId={next.lesson.id} stage={3} title={`Example: ${next.lesson.title}`} />
           </div>
         </section>
       )}

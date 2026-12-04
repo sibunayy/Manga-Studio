@@ -28,7 +28,7 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
   return (
     <div className="h-full overflow-y-auto px-6 pb-28 pt-5">
       <div className="mb-6 flex items-center gap-4">
-        <h1 className="text-[34px] font-bold tracking-tight">Lesson map</h1>
+        <h1 className="text-[34px] font-bold tracking-tight">Path</h1>
       </div>
       {UNITS.map((u) => (
         <section key={u.unit} className="mb-9">
@@ -51,9 +51,9 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
           <div className="w-full max-w-[560px] rounded-[28px] bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <p className="text-[14px] text-mist">Unit {open.unit} · {states[open.id] ?? 'Not started'}</p>
             <h2 className="mt-1 text-[28px] font-bold tracking-tight">{open.title}</h2>
-            <p className="mt-1 text-[16px] text-mist">{open.skill}</p>
+            {open.skill.toLowerCase() !== open.title.toLowerCase() && <p className="mt-1 text-[16px] text-mist">{open.skill}</p>}
             <div className="mt-4 overflow-hidden rounded-2xl bg-white">
-              <FigureSvg lessonId={open.id} stage="example" title={`Example: ${open.title}`} />
+              <FigureSvg lessonId={open.id} stage={3} title={`Example: ${open.title}`} />
             </div>
             <p className="mt-3 text-[15px] leading-snug">{CONTENT[open.id]?.refs[0]?.takeaway}</p>
             <div className="mt-5 flex gap-3">

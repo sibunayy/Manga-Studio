@@ -48,7 +48,7 @@ export default function App() {
           {route === 'library' && <LibraryScreen />}
         </main>
       </div>
-      {route !== 'session' && <InstallHint />}
+      {route === 'today' && <InstallHint />}
     </RouteContext.Provider>
   );
 }
