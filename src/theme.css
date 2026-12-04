@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F1EFE8;
+  --color-chrome-1: #D3D1C7;
+  --color-chrome-2: #888780;
+  --color-chrome-3: #444441;
+  --color-ink: #2C2C2A;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: -apple-system, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
