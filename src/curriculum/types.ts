@@ -1,4 +1,5 @@
-export type ReferenceKind = 'none' | 'box' | 'sphere' | 'cylinder' | 'mixed';
+import type { ReferenceKind } from '../reference/params';
+export type { ReferenceKind };
 
 export interface RubricItem {
   id: string;
