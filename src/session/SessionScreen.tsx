@@ -8,6 +8,9 @@ import { CoachPanel } from './CoachPanel';
 import { AttemptsDrawer } from './AttemptsDrawer';
 import type { Stroke } from '../canvas/strokes';
 import { useSession } from './useSession';
+import { PillSlider } from '../ui/PillSlider';
+import { ChevronLeftIcon, EraserIcon, PencilIcon, RedoIcon, UndoIcon } from '../ui/icons';
+import { DEFAULT_SIZE_SLIDER, opacityFromSlider, sizeFromSlider } from '../canvas/brush';
 
 function useOrientation(): 'landscape' | 'portrait' {
   const get = (): 'landscape' | 'portrait' => (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
@@ -22,15 +25,27 @@ function useOrientation(): 'landscape' | 'portrait' {
 
 const AUTOSAVE_MS = 5000;
 
-const primary = 'h-12 min-w-[44px] rounded-xl bg-ink px-6 text-base text-paper';
-const secondary = 'h-12 min-w-[44px] rounded-xl border border-chrome-1 bg-white px-5 text-base text-ink';
+const primary = 'pill pill-primary shadow-[0_6px_20px_rgba(61,139,255,0.35)]';
+const secondary = 'pill glass min-h-[52px] px-6 text-[17px]';
+
+type Tool = 'pencil' | 'eraser';
+interface BrushSliders {
+  size: number;
+  opacity: number;
+}
+const START: Record<Tool, BrushSliders> = {
+  pencil: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
+  eraser: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
+};
 
 export function SessionScreen({ onExit }: { onExit: () => void }) {
   const s = useSession();
   const orientation = useOrientation();
   const canvas = useRef<DrawingCanvasHandle>(null);
   const area = useRef<HTMLDivElement>(null);
-  const [tool, setTool] = useState<'pencil' | 'eraser'>('pencil');
+  const [tool, setTool] = useState<Tool>('pencil');
+  const [sliders, setSliders] = useState(START);
+  const [redo, setRedo] = useState<Stroke[]>([]);
   const [ghost, setGhost] = useState<Stroke[] | null>(null);
   const ghostLayers = useMemo(() => (ghost ? [ghost] : []), [ghost]);
 
@@ -49,6 +64,28 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
       void useSession.getState().persistDraft();
     };
   }, []);
+
+  useEffect(() => setRedo([]), [s.step]);
+
+  const sl = sliders[tool];
+  const brush = useMemo(() => ({ size: sizeFromSlider(sl.size), opacity: opacityFromSlider(sl.opacity) }), [sl.size, sl.opacity]);
+  const setSlider = (k: keyof BrushSliders) => (v: number) => setSliders((all) => ({ ...all, [tool]: { ...all[tool], [k]: v } }));
+  const draw = (next: Stroke[]) => {
+    setRedo([]);
+    s.setStrokes(next);
+  };
+  const undo = () => {
+    const last = s.strokes[s.strokes.length - 1];
+    if (!last) return;
+    setRedo((r) => [...r, last]);
+    s.setStrokes(s.strokes.slice(0, -1));
+  };
+  const redoOne = () => {
+    const back = redo[redo.length - 1];
+    if (!back) return;
+    setRedo((r) => r.slice(0, -1));
+    s.setStrokes([...s.strokes, back]);
+  };
 
   const overlay = useMemo(() => {
     if (s.step !== 'check' || !s.reference || !s.lesson) return [];
@@ -95,32 +132,74 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
       data-step={s.step}
       data-stroke-count={s.strokes.length}
       data-ghost={ghost ? 'on' : 'off'}
-      className={`relative flex h-full w-full ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}
+      className="relative h-full w-full bg-night"
     >
-      <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} />
-      <div ref={area} className="relative min-h-0 min-w-0 flex-1">
-        <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={s.setStrokes} tool={tool} ghostLayers={ghostLayers} />
-        <CheckOverlay lines={overlay} visible={s.step === 'check'} />
-        {s.step === 'done' && (
-          <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center text-xl">
-            Saved to your library.
-          </div>
-        )}
-        <div className="absolute left-3 top-3 flex gap-2">
-          <button className={secondary} onClick={onExit} aria-label="Close session">Close</button>
-          {drawing && (
-            <button className={secondary} aria-pressed={tool === 'eraser'} onClick={() => setTool((t) => (t === 'pencil' ? 'eraser' : 'pencil'))}>
-              {tool === 'pencil' ? 'Eraser' : 'Pencil'}
-            </button>
+      <div className={`absolute inset-0 flex gap-2.5 p-2.5 ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}>
+        <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} />
+        <div ref={area} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
+          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} />
+          <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+          {s.step === 'done' && (
+            <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
+              <p className="glass rounded-[24px] px-8 py-5 text-xl font-semibold">Saved to your library.</p>
+            </div>
           )}
+          <div className="absolute left-3 top-3 flex gap-2">
+            <button className="pill glass pl-3" onClick={onExit} aria-label="Close session">
+              <ChevronLeftIcon />
+              <span>Close</span>
+            </button>
+            {drawing && (
+              <div role="group" aria-label="Tool" className="glass flex gap-1 rounded-full p-1">
+                <button
+                  aria-label="Pencil"
+                  aria-pressed={tool === 'pencil'}
+                  className={`pill px-0 ${tool === 'pencil' ? 'bg-azure text-white' : ''}`}
+                  style={{ width: 44 }}
+                  onClick={() => setTool('pencil')}
+                >
+                  <PencilIcon />
+                </button>
+                <button
+                  aria-label="Eraser"
+                  aria-pressed={tool === 'eraser'}
+                  className={`pill px-0 ${tool === 'eraser' ? 'bg-azure text-white' : ''}`}
+                  style={{ width: 44 }}
+                  onClick={() => setTool('eraser')}
+                >
+                  <EraserIcon />
+                </button>
+              </div>
+            )}
+          </div>
+          {drawing && (
+            <div role="group" aria-label="Brush" className="glass absolute left-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-3 rounded-full p-2">
+              <PillSlider
+                label="Brush size"
+                value={sl.size}
+                onChange={setSlider('size')}
+                readout={`${brush.size < 10 ? brush.size.toFixed(1) : Math.round(brush.size)} px`}
+                preview={<span className="rounded-full bg-white" style={{ width: Math.min(40, brush.size * (tool === 'eraser' ? 6 : 1.6)), height: Math.min(40, brush.size * (tool === 'eraser' ? 6 : 1.6)) }} />}
+              />
+              <div className="flex flex-col gap-2">
+                <button className="pill glass-flat h-11 w-11 px-0" aria-label="Undo" disabled={!s.strokes.length} onClick={undo}>
+                  <UndoIcon />
+                </button>
+                <button className="pill glass-flat h-11 w-11 px-0" aria-label="Redo" disabled={!redo.length} onClick={redoOne}>
+                  <RedoIcon />
+                </button>
+              </div>
+              <PillSlider label="Opacity" value={sl.opacity} onChange={setSlider('opacity')} readout={`${Math.round(brush.opacity * 100)}%`} />
+            </div>
+          )}
+          {s.step !== 'done' && <AttemptsDrawer lessonId={s.lesson.id} refreshKey={s.savedCount} onGhost={setGhost} />}
+          {s.error && (
+            <p role="alert" className="glass absolute inset-x-0 bottom-24 mx-auto w-fit rounded-full px-5 py-3 text-base font-semibold text-coral">
+              {s.error}
+            </p>
+          )}
+          <div className="absolute bottom-3 right-3 flex gap-2">{actions}</div>
         </div>
-        {s.step !== 'done' && <AttemptsDrawer lessonId={s.lesson.id} refreshKey={s.savedCount} onGhost={setGhost} />}
-        {s.error && (
-          <p role="alert" className="absolute inset-x-0 bottom-20 mx-auto w-fit rounded-xl bg-white px-4 py-3 text-base text-ink">
-            {s.error}
-          </p>
-        )}
-        <div className="absolute bottom-3 right-3 flex gap-2">{actions}</div>
       </div>
       {s.reference && s.step !== 'done' && <ReferenceWindow params={s.reference} onCameraChange={s.setCamera} />}
     </div>

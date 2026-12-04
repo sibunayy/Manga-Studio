@@ -3,8 +3,15 @@ import { UNITS } from '../curriculum/units';
 import type { Lesson } from '../curriculum/types';
 import { listAttempts } from '../library/db';
 import { summaries } from '../library/history';
+import { ChevronLeftIcon } from '../ui/icons';
 
 type State = 'Not started' | 'Practised' | 'Got it';
+
+const BADGE: Record<State, string> = {
+  'Not started': 'bg-raised text-mist',
+  Practised: 'bg-azure/20 text-azure',
+  'Got it': 'bg-mint/20 text-mint',
+};
 
 export function LessonMap({ onStart, onBack }: { onStart: (l: Lesson) => void; onBack: () => void }) {
   const [states, setStates] = useState<Record<string, State>>({});
@@ -17,18 +24,24 @@ export function LessonMap({ onStart, onBack }: { onStart: (l: Lesson) => void; o
   }, []);
 
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <button className="mb-4 h-12 rounded-xl border border-chrome-1 bg-white px-5 text-base" onClick={onBack}>Back</button>
+    <div className="h-full overflow-y-auto px-6 pb-28 pt-5">
+      <div className="mb-6 flex items-center gap-4">
+        <button className="pill pill-soft pl-3" onClick={onBack}>
+          <ChevronLeftIcon />
+          Back
+        </button>
+        <h1 className="text-[34px] font-bold tracking-tight">Lesson map</h1>
+      </div>
       {UNITS.map((u) => (
-        <section key={u.unit} className="mb-8">
-          <h2 className="mb-3 text-lg font-medium">Unit {u.unit}: {u.title}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        <section key={u.unit} className="mb-9">
+          <h2 className="mb-3 text-xl font-bold tracking-tight">Unit {u.unit}: {u.title}</h2>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
             {u.lessons.map((l) => {
               const st = states[l.id] ?? 'Not started';
               return (
-                <button key={l.id} className="flex min-h-16 flex-col items-start rounded-xl border border-chrome-1 bg-white p-4 text-left" onClick={() => onStart(l)}>
-                  <span className="text-base">{l.title}</span>
-                  <span className="text-sm text-chrome-2">{st}</span>
+                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left active:bg-raised" onClick={() => onStart(l)}>
+                  <span className="text-[19px] font-semibold leading-tight">{l.title}</span>
+                  <span className={`rounded-full px-3 py-1 text-[13px] ${BADGE[st]}`}>{st}</span>
                 </button>
               );
             })}

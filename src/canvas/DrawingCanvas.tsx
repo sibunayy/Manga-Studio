@@ -13,15 +13,43 @@ interface Props {
   tool?: 'pencil' | 'eraser';
   ghostLayers?: Stroke[][];
   baseWidth?: number;
+  /** Width in px and opacity stamped onto each new stroke. Without it strokes use baseWidth and full opacity. */
+  brush?: { size: number; opacity: number };
   className?: string;
 }
 
-const INK = '#2C2C2A';
+const INK = '#17181B';
 const DEV_MOUSE = import.meta.env.DEV;
 const NO_GHOSTS: Stroke[][] = [];
 
+let scratch: HTMLCanvasElement | null = null;
+
+/** A stroke below full opacity is drawn solid on a scratch layer, then laid on with its alpha, so overlaps inside one stroke don't darken. */
 function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, scale: number, base: number) {
+  const a = s.opacity ?? 1;
+  if (a >= 1) return paintStroke(ctx, s, scale, base, false);
+  const cv = ctx.canvas;
+  scratch ??= document.createElement('canvas');
+  if (scratch.width !== cv.width || scratch.height !== cv.height) {
+    scratch.width = cv.width;
+    scratch.height = cv.height;
+  }
+  const sc = scratch.getContext('2d')!;
+  sc.setTransform(1, 0, 0, 1, 0, 0);
+  sc.clearRect(0, 0, scratch.width, scratch.height);
+  sc.setTransform(ctx.getTransform());
+  paintStroke(sc, s, scale, base, true);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha *= a;
   ctx.globalCompositeOperation = s.tool === 'eraser' ? 'destination-out' : 'source-over';
+  ctx.drawImage(scratch, 0, 0);
+  ctx.restore();
+}
+
+function paintStroke(ctx: CanvasRenderingContext2D, s: Stroke, scale: number, defaultBase: number, solid: boolean) {
+  const base = s.width ?? defaultBase;
+  ctx.globalCompositeOperation = s.tool === 'eraser' && !solid ? 'destination-out' : 'source-over';
   ctx.strokeStyle = INK;
   ctx.fillStyle = INK;
   ctx.lineCap = 'round';
@@ -67,7 +95,7 @@ function layerCanvas(w: number, h: number): HTMLCanvasElement {
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function DrawingCanvas(
-  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, className },
+  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, brush, className },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -180,7 +208,12 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     } catch {
       /* pointer may already be gone; capture is best effort */
     }
-    active.current = { id: e.pointerId, stroke: { tool, points: [toPoint(e.nativeEvent)] } };
+    const stroke: Stroke = { tool, points: [toPoint(e.nativeEvent)] };
+    if (brush) {
+      stroke.width = brush.size;
+      stroke.opacity = brush.opacity;
+    }
+    active.current = { id: e.pointerId, stroke };
     schedule();
   };
 

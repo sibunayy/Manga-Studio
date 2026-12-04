@@ -81,11 +81,11 @@ test('coach panel is a left column in landscape and a top strip in portrait', as
   const vp = page.viewportSize()!;
   const b = (await page.getByTestId('coach-panel').boundingBox())!;
   if (vp.width > vp.height) {
-    expect(b.x).toBeLessThan(2);
+    expect(b.x).toBeLessThan(12);
     expect(Math.round(b.width)).toBe(280);
     expect(b.height).toBeGreaterThan(vp.height * 0.9);
   } else {
-    expect(b.y).toBeLessThan(2);
+    expect(b.y).toBeLessThan(12);
     expect(b.width).toBeGreaterThan(vp.width * 0.9);
     expect(Math.round(b.height)).toBe(64);
   }

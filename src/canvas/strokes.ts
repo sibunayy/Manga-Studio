@@ -8,6 +8,10 @@ export interface Point {
 export interface Stroke {
   tool: 'pencil' | 'eraser';
   points: Point[];
+  /** Brush width in px at full pressure scale; absent in older saves, which use the canvas default. */
+  width?: number;
+  /** 0 to 1; absent means fully opaque. */
+  opacity?: number;
 }
 
 export function widthFor(p: number, base: number): number {

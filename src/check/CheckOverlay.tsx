@@ -27,8 +27,8 @@ export function CheckOverlay({ lines, visible }: { lines: Polyline[]; visible: b
           key={i}
           points={l.map(([x, y]) => `${x * unit},${y * unit}`).join(' ')}
           fill="none"
-          stroke="#888780"
-          strokeWidth={1.5}
+          stroke="#3D8BFF"
+          strokeWidth={2}
           strokeDasharray="6 5"
         />
       ))}
