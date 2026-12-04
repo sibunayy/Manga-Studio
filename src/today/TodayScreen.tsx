@@ -30,7 +30,7 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
   const draftLesson = draft ? lessonById(draft.lessonId) : undefined;
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto px-6 pb-28 pt-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto px-5 pb-28 pt-6 landscape:px-6">
       <h1 className="text-[34px] font-bold tracking-tight">Today</h1>
 
       {draftLesson && (
@@ -44,14 +44,14 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
       )}
 
       {next && (
-        <section className="grid gap-6 rounded-[32px] bg-card p-6 landscape:grid-cols-[1fr_minmax(280px,380px)] landscape:p-8">
+        <section className="grid gap-6 rounded-[28px] bg-card p-5 landscape:grid-cols-[1fr_minmax(280px,380px)] landscape:p-8">
           <div className="flex flex-col justify-between gap-6">
             <div>
               <p className="mb-2 text-[15px] text-mist">Next lesson · Unit {next.lesson.unit}</p>
               <h2 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.05] tracking-tight">{next.lesson.title}</h2>
               <p className="mt-3 text-[17px] text-mist">{next.lesson.skill}</p>
             </div>
-            <button className="pill pill-primary !min-h-[60px] !px-9 !text-lg self-start" onClick={() => onStart(next.lesson)}>
+            <button className="pill pill-primary !min-h-[60px] !px-5 !text-[17px] w-full whitespace-nowrap landscape:w-auto landscape:self-start landscape:!px-9 landscape:!text-lg" onClick={() => onStart(next.lesson)}>
               {LABEL[next.reason]}: {next.lesson.title}
             </button>
           </div>

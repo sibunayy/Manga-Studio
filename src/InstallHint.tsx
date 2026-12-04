@@ -27,7 +27,10 @@ export function InstallHint() {
     setShow(false);
   };
   return (
-    <div role="note" className="glass fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-4 rounded-full py-2 pl-5 pr-2 text-base">
+    <div
+      role="note"
+      className="glass fixed inset-x-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-[22px] py-2 pl-4 pr-2 text-[15px] leading-snug landscape:bottom-4 landscape:w-fit"
+    >
       <span>Add to Home Screen to keep your drawings safe.</span>
       <button className="pill glass-flat" onClick={dismiss}>Dismiss</button>
     </div>
