@@ -2,6 +2,9 @@ import { useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 
 export type Dock = 'left' | 'right' | 'float';
 export const COACH_W = 240;
+export const MIN_W = 200;
+export const MAX_W = 480;
+export const MIN_H = 160;
 const EDGE = 90; // pointer this close to a side edge docks the panel there
 const KEY = 'manga.coach';
 
@@ -9,16 +12,27 @@ interface Saved {
   dock: Dock;
   x: number;
   y: number;
+  /** Panel width in px. */
+  w: number;
+  /** Floating height in px; null sizes to the content. */
+  h: number | null;
 }
 
 function load(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (v && ['left', 'right', 'float'].includes(v.dock)) return { dock: v.dock, x: Number(v.x) || 12, y: Number(v.y) || 12 };
+    if (v && ['left', 'right', 'float'].includes(v.dock))
+      return {
+        dock: v.dock,
+        x: Number(v.x) || 12,
+        y: Number(v.y) || 12,
+        w: clamp(Number(v.w) || COACH_W, MIN_W, MAX_W),
+        h: v.h == null ? null : Math.max(MIN_H, Number(v.h) || MIN_H),
+      };
   } catch {
     /* storage can be unavailable */
   }
-  return { dock: 'left', x: 12, y: 12 };
+  return { dock: 'left', x: 12, y: 12, w: COACH_W, h: null };
 }
 
 function save(s: Saved) {
@@ -70,10 +84,10 @@ export function useCoachDock(container: React.RefObject<HTMLElement | null>) {
       if (!d || d.id !== e.pointerId || !box) return;
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
       d.moved = true;
-      const x = clamp(e.clientX - d.dx - box.left, 0, box.width - COACH_W);
+      const x = clamp(e.clientX - d.dx - box.left, 0, box.width - latest.current.w);
       const y = clamp(e.clientY - d.dy - box.top, 0, box.height - 96);
       setState((s) => ({ ...s, dock: 'float', x, y }));
-      latest.current = { dock: 'float', x, y };
+      latest.current = { ...latest.current, dock: 'float', x, y };
       const px = e.clientX - box.left;
       setHintBoth(px < EDGE ? 'left' : px > box.width - EDGE ? 'right' : null);
     },
@@ -96,5 +110,52 @@ export function useCoachDock(container: React.RefObject<HTMLElement | null>) {
     },
   };
 
-  return { ...state, hint, gripProps };
+  const resize = useRef<{ id: number; sx: number; sy: number; w: number; h: number } | null>(null);
+  /** Corner handle: grows the panel from its bottom-right corner (bottom-left when docked on the right). */
+  const resizeProps = {
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      const panel = e.currentTarget.closest('[data-testid=coach-panel]') as HTMLElement;
+      const r = panel.getBoundingClientRect();
+      resize.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, w: r.width, h: r.height };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic pointers can't be captured */
+      }
+    },
+    onPointerMove(e: PointerEvent<HTMLElement>) {
+      const r = resize.current;
+      const box = container.current?.getBoundingClientRect();
+      if (!r || r.id !== e.pointerId || !box) return;
+      const cur = latest.current;
+      const dir = cur.dock === 'right' ? -1 : 1;
+      const room = cur.dock === 'float' ? box.width - cur.x : box.width * 0.6;
+      const w = clamp(r.w + dir * (e.clientX - r.sx), MIN_W, Math.min(MAX_W, room));
+      const h = cur.dock === 'float' ? clamp(r.h + (e.clientY - r.sy), MIN_H, box.height - cur.y) : cur.h;
+      latest.current = { ...cur, w, h };
+      setState(latest.current);
+    },
+    onPointerUp(e: PointerEvent<HTMLElement>) {
+      if (resize.current?.id !== e.pointerId) return;
+      resize.current = null;
+      save(latest.current);
+    },
+    onPointerCancel() {
+      resize.current = null;
+    },
+    onKeyDown(e: KeyboardEvent<HTMLElement>) {
+      const cur = latest.current;
+      const dir = cur.dock === 'right' ? -1 : 1;
+      let { w, h } = cur;
+      if (e.key === 'ArrowRight') w = clamp(w + dir * 20, MIN_W, MAX_W);
+      else if (e.key === 'ArrowLeft') w = clamp(w - dir * 20, MIN_W, MAX_W);
+      else if (e.key === 'ArrowDown' && cur.dock === 'float') h = Math.max(MIN_H, (h ?? 300) + 20);
+      else if (e.key === 'ArrowUp' && cur.dock === 'float') h = Math.max(MIN_H, (h ?? 300) - 20);
+      else return;
+      commit({ ...cur, w, h });
+      e.preventDefault();
+    },
+  };
+
+  return { ...state, hint, gripProps, resizeProps };
 }

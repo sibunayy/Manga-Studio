@@ -143,7 +143,8 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           <div
             aria-hidden="true"
             data-testid="dock-hint"
-            className={`pointer-events-none absolute inset-y-2.5 z-20 w-[240px] rounded-[22px] bg-azure/15 ring-2 ring-azure/70 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
+            style={{ width: coachDock.w }}
+            className={`pointer-events-none absolute inset-y-2.5 z-20 rounded-[22px] bg-azure/15 ring-2 ring-azure/70 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
           />
         )}
         <div ref={area} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">

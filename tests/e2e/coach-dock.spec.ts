@@ -65,3 +65,56 @@ test('arrow keys on the grip dock the panel, and the choice is remembered', asyn
   await page.getByRole('button', { name: /^(Continue|Try again): / }).click();
   await expect(page.getByTestId('coach-panel')).toHaveAttribute('data-dock', 'right');
 });
+
+async function dragHandle(page: Page, dx: number, dy: number) {
+  const g = (await page.getByRole('button', { name: 'Resize panel' }).boundingBox())!;
+  const x = g.x + g.width / 2;
+  const y = g.y + g.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
+test('dragging the bottom-right corner resizes a floating panel in both directions', async ({ page }) => {
+  await open(page);
+  await dragGrip(page, 600, 200);
+  const panel = page.getByTestId('coach-panel');
+  const a = (await panel.boundingBox())!;
+  await dragHandle(page, 120, 90);
+  const b = (await panel.boundingBox())!;
+  expect(Math.round(b.width - a.width)).toBe(120);
+  expect(Math.round(b.height - a.height)).toBe(90);
+  expect(Math.round(b.x)).toBe(Math.round(a.x));
+});
+
+test('the corner cannot shrink the panel below its minimum', async ({ page }) => {
+  await open(page);
+  await dragGrip(page, 600, 200);
+  await dragHandle(page, -400, -400);
+  const b = (await page.getByTestId('coach-panel').boundingBox())!;
+  expect(Math.round(b.width)).toBe(200);
+  expect(Math.round(b.height)).toBe(160);
+});
+
+test('a docked panel resizes its width and the page gives way', async ({ page }) => {
+  await open(page);
+  const canvas = page.locator('[data-testid=drawing-canvas]');
+  const before = (await canvas.boundingBox())!.width;
+  await dragHandle(page, 100, 0);
+  const panel = page.getByTestId('coach-panel');
+  await expect(panel).toHaveAttribute('data-dock', 'left');
+  expect(Math.round((await panel.boundingBox())!.width)).toBe(340);
+  expect(Math.round(before - (await canvas.boundingBox())!.width)).toBe(100);
+});
+
+test('arrow keys on the corner resize, and the size is remembered', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Resize panel' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  expect(Math.round((await page.getByTestId('coach-panel').boundingBox())!.width)).toBe(280);
+  await page.reload();
+  await page.getByRole('button', { name: /^(Continue|Try again): / }).click();
+  expect(Math.round((await page.getByTestId('coach-panel').boundingBox())!.width)).toBe(280);
+});
