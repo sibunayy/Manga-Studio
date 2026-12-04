@@ -16,4 +16,8 @@ body {
   -webkit-user-select: none;
   user-select: none;
   overscroll-behavior: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
 }
+button { touch-action: manipulation; }
