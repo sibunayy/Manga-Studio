@@ -16,7 +16,7 @@ interface Props {
   className?: string;
 }
 
-const INK = '#14151A';
+const INK = '#2C2C2A';
 const DEV_MOUSE = import.meta.env.DEV;
 const NO_GHOSTS: Stroke[][] = [];
 

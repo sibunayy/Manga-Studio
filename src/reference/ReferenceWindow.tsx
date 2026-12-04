@@ -44,19 +44,19 @@ export function ReferenceWindow({ params, onCameraChange }: { params: ReferenceP
     <div
       data-testid="reference-window"
       data-seed={params.seed}
-      className="absolute z-20 flex flex-col overflow-hidden border-[3px] border-sumi bg-panel shadow-[0_0_0_4px_rgba(244,246,249,0.9)]"
+      className="absolute z-20 flex flex-col overflow-hidden rounded-xl border border-chrome-1 bg-white"
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     >
       <div
         data-testid="reference-bar"
-        className="flex h-11 shrink-0 cursor-grab items-center justify-center gap-3 border-b-[3px] border-sumi bg-tone text-sm font-bold text-sumi"
+        className="flex h-11 shrink-0 cursor-grab items-center justify-center text-sm text-chrome-2"
         style={{ touchAction: 'none' }}
         onPointerDown={begin('move')}
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
       >
-        Reference, drag to move
+        Reference · drag to move
       </div>
       <div data-testid="reference-view" className="relative min-h-0 flex-1" style={{ touchAction: 'none' }}>
         <Canvas frameloop="demand" dpr={[1, 2]} camera={{ fov: 35 }}>
@@ -74,7 +74,7 @@ export function ReferenceWindow({ params, onCameraChange }: { params: ReferenceP
         onPointerCancel={end}
       >
         <svg viewBox="0 0 44 44" className="h-full w-full" aria-hidden="true">
-          <path d="M30 40 L40 30 M22 40 L40 22" stroke="#14151A" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M30 40 L40 30 M22 40 L40 22" stroke="#888780" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </div>
     </div>

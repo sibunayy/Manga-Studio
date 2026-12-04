@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('loads with manuscript background', async ({ page }) => {
+test('loads with paper background', async ({ page }) => {
   await page.goto('/');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(244, 246, 249)');
+  expect(bg).toBe('rgb(241, 239, 232)');
 });
 
 test('manifest is linked and standalone', async ({ page }) => {

@@ -59,7 +59,7 @@ export function PrimitiveScene({ params, onCameraChange }: { params: ReferencePa
       <CameraRig params={params} />
       <ambientLight intensity={0.35} />
       <directionalLight position={lightPos} intensity={2.2} />
-      <hemisphereLight args={['#ffffff', '#6B6E78', 0.25]} />
+      <hemisphereLight args={['#ffffff', '#888780', 0.25]} />
       {params.shapes.map((s, i) => (
         <ShapeMesh key={`${params.seed}-${i}`} shape={s} />
       ))}

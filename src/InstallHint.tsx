@@ -27,9 +27,9 @@ export function InstallHint() {
     setShow(false);
   };
   return (
-    <div role="note" className="mx-4 mb-4 flex shrink-0 items-center justify-between gap-4 border-[3px] border-sumi bg-panel py-2 pl-4 pr-2 text-base">
+    <div role="note" className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-4 rounded-xl border border-chrome-1 bg-white py-2 pl-4 pr-2 text-base">
       <span>Add to Home Screen to keep your drawings safe.</span>
-      <button className="btn btn-line btn-small" onClick={dismiss}>Dismiss</button>
+      <button className="h-11 rounded-lg px-4 text-chrome-3" onClick={dismiss}>Dismiss</button>
     </div>
   );
 }

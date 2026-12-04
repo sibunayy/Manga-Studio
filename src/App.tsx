@@ -37,15 +37,13 @@ export default function App() {
 
   return (
     <RouteContext.Provider value={state}>
-      <div className="flex h-full flex-col">
-      <main className="min-h-0 flex-1" data-route={route}>
+      <main className="h-full" data-route={route}>
         {ready && route === 'today' && <TodayScreen onStart={start} go={go} />}
         {route === 'map' && <LessonMap onStart={start} onBack={() => go('today')} />}
         {route === 'session' && <SessionScreen onExit={() => go('today')} />}
         {route === 'library' && <LibraryScreen onBack={() => go('today')} />}
       </main>
       {route !== 'session' && <InstallHint />}
-      </div>
     </RouteContext.Provider>
   );
 }

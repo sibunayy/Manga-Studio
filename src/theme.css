@@ -1,34 +1,18 @@
-@import "@fontsource/dela-gothic-one/400.css";
-@import "@fontsource/zen-kaku-gothic-new/400.css";
-@import "@fontsource/zen-kaku-gothic-new/500.css";
-@import "@fontsource/zen-kaku-gothic-new/700.css";
 @import "tailwindcss";
 
-/*
- * Manuscript palette. Everything is named for the mangaka's desk:
- * sheet = the paper, sumi = India ink, blue = non-photo pencil (construction),
- * pen = the editor's red pen, tone = screentone grey.
- */
 @theme {
-  --color-sheet: #F4F6F9;
-  --color-panel: #FFFFFF;
-  --color-sumi: #14151A;
-  --color-sumi-2: #4A4D57;
-  --color-tone: #D5DAE2;
-  --color-blue: #6FA8E0;
-  --color-blue-deep: #1B4C8C;
-  --color-pen: #E2342B;
-  --color-pen-deep: #B3231B;
-  --font-display: "Dela Gothic One", "Hiragino Sans", system-ui, sans-serif;
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+  --color-paper: #F1EFE8;
+  --color-chrome-1: #D3D1C7;
+  --color-chrome-2: #888780;
+  --color-chrome-3: #444441;
+  --color-ink: #2C2C2A;
 }
 
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: var(--color-sheet);
-  color: var(--color-sumi);
-  font-family: var(--font-body);
-  font-weight: 500;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: -apple-system, system-ui, sans-serif;
   -webkit-user-select: none;
   user-select: none;
   overscroll-behavior: none;
@@ -36,49 +20,4 @@ body {
   box-sizing: border-box;
   -webkit-touch-callout: none;
 }
-button { touch-action: manipulation; font-family: inherit; font-weight: 700; cursor: pointer; }
-button:disabled { opacity: 0.45; }
-
-:focus-visible { outline: 3px solid var(--color-blue-deep); outline-offset: 2px; }
-
-/* Screentone: a 45-degree dot screen, the one texture in the app. */
-.tone {
-  background-image: radial-gradient(circle at 50% 50%, var(--color-sumi) 0 1.1px, transparent 1.6px);
-  background-size: 7px 7px;
-  background-position: 0 0;
-}
-.tone-soft { opacity: 0.16; }
-.tone-fade {
-  -webkit-mask-image: linear-gradient(135deg, transparent 15%, #000 85%);
-  mask-image: linear-gradient(135deg, transparent 15%, #000 85%);
-}
-
-/* Panel: a manga frame. Thick ink border, square corners. */
-.panel { border: 3px solid var(--color-sumi); background: var(--color-panel); }
-
-/* Buttons */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 52px; min-width: 44px; padding: 0 22px;
-  font-size: 17px; line-height: 1; border-radius: 6px;
-  border: 3px solid var(--color-sumi);
-  transition: transform 80ms ease-out;
-}
-.btn:active:not(:disabled) { transform: translateY(2px); }
-.btn-ink { background: var(--color-sumi); color: var(--color-sheet); }
-.btn-line { background: var(--color-panel); color: var(--color-sumi); }
-.btn-pen { background: var(--color-panel); color: var(--color-pen-deep); border-color: var(--color-pen); }
-.btn-small { min-height: 44px; padding: 0 16px; font-size: 15px; }
-
-/* One orchestrated moment: Today's panels are inked in, one after another. */
-@keyframes ink-in {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-.ink-in { animation: ink-in 380ms cubic-bezier(.2,.7,.2,1) both; }
-.ink-in:nth-child(2) { animation-delay: 120ms; }
-.ink-in:nth-child(3) { animation-delay: 220ms; }
-@media (prefers-reduced-motion: reduce) {
-  .ink-in { animation: none; }
-  .btn { transition: none; }
-}
+button { touch-action: manipulation; }

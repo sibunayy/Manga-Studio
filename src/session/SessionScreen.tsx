@@ -22,22 +22,8 @@ function useOrientation(): 'landscape' | 'portrait' {
 
 const AUTOSAVE_MS = 5000;
 
-const primary = 'btn btn-ink';
-const secondary = 'btn btn-line btn-small';
-
-/** The manuscript sheet under the canvas: trim frame, inner frame and centre ticks in non-photo blue. */
-function Sheet() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <div className="absolute inset-3 border border-blue/50" />
-      <div className="absolute inset-7 border border-blue" />
-      <span className="absolute left-1/2 top-3 h-4 w-px -translate-x-1/2 bg-blue" />
-      <span className="absolute bottom-3 left-1/2 h-4 w-px -translate-x-1/2 bg-blue" />
-      <span className="absolute left-3 top-1/2 h-px w-4 -translate-y-1/2 bg-blue" />
-      <span className="absolute right-3 top-1/2 h-px w-4 -translate-y-1/2 bg-blue" />
-    </div>
-  );
-}
+const primary = 'h-12 min-w-[44px] rounded-xl bg-ink px-6 text-base text-paper';
+const secondary = 'h-12 min-w-[44px] rounded-xl border border-chrome-1 bg-white px-5 text-base text-ink';
 
 export function SessionScreen({ onExit }: { onExit: () => void }) {
   const s = useSession();
@@ -91,7 +77,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
     case 'selfcheck':
       actions = (
         <>
-          <button className="btn btn-pen" disabled={s.saving} onClick={() => s.verdict('again', images)}>Again</button>
+          <button className={secondary} disabled={s.saving} onClick={() => s.verdict('again', images)}>Again</button>
           <button className={primary} disabled={s.saving} onClick={() => s.verdict('got-it', images)}>Got it</button>
         </>
       );
@@ -112,13 +98,12 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
       className={`relative flex h-full w-full ${orientation === 'landscape' ? 'flex-row' : 'flex-col'}`}
     >
       <CoachPanel lesson={s.lesson} step={s.step} orientation={orientation} />
-      <div ref={area} className="relative min-h-0 min-w-0 flex-1 bg-panel">
-        <Sheet />
+      <div ref={area} className="relative min-h-0 min-w-0 flex-1">
         <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={s.setStrokes} tool={tool} ghostLayers={ghostLayers} />
         <CheckOverlay lines={overlay} visible={s.step === 'check'} />
         {s.step === 'done' && (
-          <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
-            <p className="panel bg-panel px-8 py-5 font-display text-2xl">Saved to your library.</p>
+          <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center text-xl">
+            Saved to your library.
           </div>
         )}
         <div className="absolute left-3 top-3 flex gap-2">
@@ -131,7 +116,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
         </div>
         {s.step !== 'done' && <AttemptsDrawer lessonId={s.lesson.id} refreshKey={s.savedCount} onGhost={setGhost} />}
         {s.error && (
-          <p role="alert" className="absolute inset-x-0 bottom-24 mx-auto w-fit border-[3px] border-pen bg-panel px-4 py-3 text-base font-bold text-pen-deep">
+          <p role="alert" className="absolute inset-x-0 bottom-20 mx-auto w-fit rounded-xl bg-white px-4 py-3 text-base text-ink">
             {s.error}
           </p>
         )}
