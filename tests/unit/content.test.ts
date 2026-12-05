@@ -26,3 +26,20 @@ describe('annotated examples', () => {
     });
   }
 });
+
+describe('real-world photos', () => {
+  it('every photo a lesson uses exists with credit and an open licence', async () => {
+    const { PHOTO_USE, photosFor } = await import('../../src/lesson/photos');
+    const { existsSync } = await import('node:fs');
+    for (const id of Object.keys(PHOTO_USE)) {
+      const got = photosFor(id);
+      expect(got.length, id).toBe(PHOTO_USE[id].length);
+      for (const p of got) {
+        expect(existsSync(`public/${p.src}`), p.src).toBe(true);
+        expect(p.author.length).toBeGreaterThan(2);
+        expect(p.licence).toMatch(/public domain|no restrictions|cc0|cc by/i);
+        expect(p.page).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+      }
+    }
+  });
+});
