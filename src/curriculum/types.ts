@@ -1,6 +1,8 @@
 import type { ReferenceKind } from '../reference/params';
 export type { ReferenceKind };
 
+export type UnitNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
 export interface RubricItem {
   id: string;
   text: string;
@@ -8,7 +10,7 @@ export interface RubricItem {
 
 export interface Lesson {
   id: string;
-  unit: 1 | 2 | 3;
+  unit: UnitNumber;
   order: number;
   title: string;
   skill: string;
@@ -24,7 +26,7 @@ export interface Lesson {
 }
 
 export interface Unit {
-  unit: 1 | 2 | 3;
+  unit: UnitNumber;
   title: string;
   lessons: Lesson[];
 }

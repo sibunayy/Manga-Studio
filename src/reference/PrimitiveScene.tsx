@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { ReferenceParams, Shape } from './params';
 import type { CameraState } from './construction';
+import { buildFigure } from './figure/rig';
+import type { FigureParams } from './figure/types';
 
 export type { CameraState };
 
@@ -32,6 +34,17 @@ function ShapeMesh({ shape }: { shape: Shape }) {
   );
 }
 
+function FigureMesh({ figure }: { figure: FigureParams }) {
+  const model = useMemo(() => buildFigure(figure), [figure]);
+  return (
+    <>
+      {model.parts.map((p) => (
+        <ShapeMesh key={p.name} shape={p} />
+      ))}
+    </>
+  );
+}
+
 function FrameCounter() {
   useFrame(({ camera }) => {
     window.__refFrames = (window.__refFrames ?? 0) + 1;
@@ -51,7 +64,7 @@ function CameraRig({ params, initial }: { params: ReferenceParams; initial?: Cam
     camera.position.set(...sphericalToXYZ(azimuthDeg, elevationDeg, distance));
     camera.lookAt(0, 0, 0);
     invalidate();
-  }, [params, camera, invalidate]);
+  }, [params.camera, camera, invalidate]);
   return null;
 }
 
@@ -110,6 +123,7 @@ export function PrimitiveScene({
       {params.shapes.map((s, i) => (
         <ShapeMesh key={`${params.seed}-${i}`} shape={s} />
       ))}
+      {params.figure && <FigureMesh figure={params.figure} />}
       <OrbitControls
         enablePan={false}
         enableZoom={false}

@@ -20,15 +20,21 @@ interface SessionState {
   saving: boolean;
   savedCount: number;
   draftFailures: number;
+  /** The id the next attempt will be saved under. Kept in the draft, so saving twice after a kill overwrites instead of duplicating. */
+  attemptId: string;
   start(lesson: Lesson, seed?: number): void;
   resume(draft: Draft): boolean;
   setStrokes(s: Stroke[]): void;
   setCamera(c: CameraState): void;
+  /** Replace the reference in place, for edits to the same reference such as the mannequin's proportions. */
+  setReference(r: ReferenceParams): void;
   next(): void;
   check(): void;
   verdict(v: Verdict, images: () => Promise<Images>): Promise<void>;
   finish(images: () => Promise<Images>): Promise<void>;
   persistDraft(): Promise<void>;
+  /** Resolves once any save in flight has settled. False if that save failed. */
+  whenSaved(): Promise<boolean>;
 }
 
 export interface Images {
@@ -45,6 +51,16 @@ function newId(): string {
 }
 
 export const useSession = create<SessionState>((set, get) => {
+  let inflight: Promise<boolean> | null = null;
+  /** Run a save, remembering it so Close can wait for it. */
+  function track(run: () => Promise<boolean>): Promise<boolean> {
+    const p = run().finally(() => {
+      if (inflight === p) inflight = null;
+    });
+    inflight = p;
+    return p;
+  }
+
   /** Caller must have set saving=true synchronously before calling. */
   async function save(kind: Attempt['kind'], images: () => Promise<Images>, verdict?: Verdict): Promise<boolean> {
     const { lesson, strokes, reference, startedAt } = get();
@@ -52,7 +68,7 @@ export const useSession = create<SessionState>((set, get) => {
     try {
       const { png, thumb } = await images();
       await saveAttempt({
-        id: newId(), lessonId: lesson.id, kind, verdict, startedAt, finishedAt: Date.now(),
+        id: get().attemptId, lessonId: lesson.id, kind, verdict, startedAt, finishedAt: Date.now(),
         png, thumb, strokesJson: serialise(strokes), reference,
       });
       set((st) => ({ error: null, saving: false, savedCount: st.savedCount + 1 }));
@@ -75,10 +91,11 @@ export const useSession = create<SessionState>((set, get) => {
     saving: false,
     savedCount: 0,
     draftFailures: 0,
+    attemptId: newId(),
 
     start(lesson, seed = newSeed()) {
       set({
-        lesson, step: 'warmup', strokes: [], camera: null, error: null, startedAt: Date.now(),
+        lesson, step: 'warmup', strokes: [], camera: null, error: null, startedAt: Date.now(), attemptId: newId(),
         reference: lesson.reference === 'none' ? null : generateReference(lesson.reference, seed),
       });
     },
@@ -86,7 +103,7 @@ export const useSession = create<SessionState>((set, get) => {
     resume(draft) {
       const lesson = lessonById(draft.lessonId);
       if (!lesson) return false;
-      set({ lesson, step: draft.step, strokes: deserialise(draft.strokesJson), reference: draft.reference, camera: draft.camera ?? null, error: null, startedAt: draft.savedAt });
+      set({ lesson, step: draft.step, strokes: deserialise(draft.strokesJson), reference: draft.reference, camera: draft.camera ?? null, error: null, startedAt: draft.savedAt, attemptId: draft.attemptId ?? newId() });
       return true;
     },
 
@@ -95,6 +112,7 @@ export const useSession = create<SessionState>((set, get) => {
       void get().persistDraft();
     },
     setCamera: (camera) => set({ camera }),
+    setReference: (reference) => set({ reference }),
 
     next() {
       const step = transition(get().step, { type: 'NEXT' });
@@ -110,33 +128,42 @@ export const useSession = create<SessionState>((set, get) => {
       const { step, lesson, reference, saving } = get();
       if (step !== 'selfcheck' || !lesson || saving) return;
       set({ saving: true });
-      if (!(await save('drill', images, v))) return;
-      const nextStep = transition(step, { type: 'VERDICT', verdict: v });
-      const fresh = v === 'again' && lesson.reference !== 'none';
-      set({
-        step: nextStep,
-        strokes: [],
-        // The reference window keeps its angle unless a new reference replaces it.
-        camera: fresh ? null : get().camera,
-        startedAt: Date.now(),
-        reference: fresh ? generateReference(lesson.reference, newSeed(), reference ?? undefined) : reference,
+      await track(async () => {
+        if (!(await save('drill', images, v))) return false;
+        const nextStep = transition(step, { type: 'VERDICT', verdict: v });
+        const fresh = v === 'again' && lesson.reference !== 'none';
+        set({
+          step: nextStep,
+          strokes: [],
+          attemptId: newId(),
+          // The reference window keeps its angle unless a new reference replaces it.
+          camera: fresh ? null : get().camera,
+          startedAt: Date.now(),
+          reference: fresh ? generateReference(lesson.reference, newSeed(), reference ?? undefined) : reference,
+        });
+        await get().persistDraft();
+        return true;
       });
-      await get().persistDraft();
     },
 
     async finish(images) {
       if (get().step !== 'payoff' || get().saving) return;
       set({ saving: true });
-      if (!(await save('payoff', images))) return;
-      set({ step: transition('payoff', { type: 'FINISH' }), strokes: [] });
-      await clearDraft().catch(() => undefined);
+      await track(async () => {
+        if (!(await save('payoff', images))) return false;
+        set({ step: transition('payoff', { type: 'FINISH' }), strokes: [] });
+        await clearDraft().catch(() => undefined);
+        return true;
+      });
     },
 
+    whenSaved: () => inflight ?? Promise.resolve(true),
+
     async persistDraft() {
-      const { lesson, step, strokes, reference, camera } = get();
+      const { lesson, step, strokes, reference, camera, attemptId } = get();
       if (!lesson || step === 'done') return;
       try {
-        await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, camera, savedAt: Date.now() });
+        await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, camera, attemptId, savedAt: Date.now() });
         if (get().draftFailures) set({ draftFailures: 0 });
       } catch {
         const n = get().draftFailures + 1;
