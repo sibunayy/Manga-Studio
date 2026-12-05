@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { penStroke, pointer } from './helpers';
+import { penAcrossPage, penStroke, pointer } from './helpers';
 
 const CANVAS = '[data-testid=drawing-canvas]';
 
@@ -21,7 +21,7 @@ test('startup survives IndexedDB failing', async ({ page }) => {
 test('reload straight after a stroke keeps the stroke', async ({ page }) => {
   await page.goto('/?harness=session&lesson=u2-l1&fresh=1');
   await page.getByRole('button', { name: 'Start drill' }).click();
-  await penStroke(page, CANVAS, 120, 300, 320, 420);
+  await penAcrossPage(page, CANVAS);
   await page.waitForTimeout(300);
   await page.goto('/?harness=session&lesson=u2-l1');
   await page.waitForSelector(CANVAS);
@@ -119,7 +119,7 @@ test('the rotated reference angle survives a reload', async ({ page }) => {
   await page.waitForTimeout(500);
   await rotateReference(page);
   const rotated = await refCamera(page);
-  await penStroke(page, CANVAS, 120, 300, 320, 420); // saves the draft straight away
+  await penAcrossPage(page, CANVAS); // saves the draft straight away
   await page.waitForTimeout(300);
   await page.goto('/?harness=session&lesson=u2-l1');
   await page.waitForSelector(`${VIEW} canvas`);

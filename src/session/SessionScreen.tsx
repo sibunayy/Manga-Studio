@@ -219,7 +219,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
             className={`pointer-events-none absolute inset-y-2.5 z-20 rounded-surface bg-white/10 ring-2 ring-white/60 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
           />
         )}
-        <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-surface bg-page">
+        <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-surface bg-desk">
           <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={activeTool} brush={brush} paint={paint} greyscale={grey && s.step === 'check'} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
             <CheckOverlay lines={overlay} visible={s.step === 'check'} strength={strength} />
           </DrawingCanvas>

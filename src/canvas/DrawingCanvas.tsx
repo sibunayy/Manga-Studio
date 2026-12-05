@@ -1,9 +1,10 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useId, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { shouldDraw } from './inputFilter';
 import { widthFor, type Point, type Stroke, type Tool } from './strokes';
 import { DEFAULT_TONE, INK_COLOR, parseColor } from './palette';
 import { floodRegion, grow, maskBounds, nearestFree, seedRadius } from './fill';
 import { cellPx, tonePattern } from './tone';
+import { PAGE_INSET, gridStep, onPage, pageEdge } from './workspace';
 
 export interface DrawingCanvasHandle {
   /** PNG of the strokes without ghosts. With maxSide, scaled down so the longer side is at most maxSide pixels. */
@@ -198,6 +199,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const painted = useRef<{ key: string; list: Stroke[]; ghosts: Stroke[][] } | null>(null);
   const frame = useRef(0);
   const wrapRef = useRef<HTMLDivElement>(null);
+  /** Where the page sits when the view is at rest. Every screen point is measured from here, so pointers and the view share one origin. */
+  const gridId = useId().replace(/:/g, '');
+  const stageRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(IDENTITY);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -326,7 +330,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
 
   /** Screen point to page point: undo the view's pan, rotation and zoom, then the page scale. */
   const toPoint = (e: PointerEvent): Point => {
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = stageRef.current!.getBoundingClientRect();
     const v = viewRef.current;
     const dx = e.clientX - r.left - v.x;
     const dy = e.clientY - r.top - v.y;
@@ -357,7 +361,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   };
 
   const touchDown = (e: React.PointerEvent) => {
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = stageRef.current!.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     touches.current.set(e.pointerId, { x, y, x0: x, y0: y });
     try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* best effort */ }
@@ -377,7 +381,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     const t = touches.current.get(e.pointerId);
     const g = gesture.current;
     if (!t || !g) return;
-    const r = wrapRef.current!.getBoundingClientRect();
+    const r = stageRef.current!.getBoundingClientRect();
     t.x = e.clientX - r.left;
     t.y = e.clientY - r.top;
     if (Math.hypot(t.x - t.x0, t.y - t.y0) > TAP_SLOP) g.moved = true;
@@ -429,6 +433,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       /* pointer may already be gone; capture is best effort */
     }
     const first = toPoint(e.nativeEvent);
+    // The workspace around the page is not drawable: a stroke has to start on the page.
+    const cv = canvasRef.current!;
+    if (!onPage(first.x * scaleRef.current, first.y * scaleRef.current, cv.offsetWidth, cv.offsetHeight)) return;
     if (tool === 'fill' && !canFillAt(first)) return;
     const stroke: Stroke = { tool, points: [first] };
     if (brush && tool !== 'fill') {
@@ -463,12 +470,13 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   };
 
   const moved = view !== IDENTITY;
+  const step = gridStep(view.zoom);
   return (
     <div
       ref={wrapRef}
       data-testid="canvas-viewport"
       data-view={`${view.x.toFixed(1)},${view.y.toFixed(1)},${view.rot.toFixed(3)},${view.zoom.toFixed(3)}`}
-      className={`relative overflow-hidden ${className ?? 'h-full w-full'}`}
+      className={`relative overflow-hidden bg-desk ${className ?? 'h-full w-full'}`}
       style={{ touchAction: 'none' }}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -476,9 +484,30 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       onPointerCancel={onUp}
       onLostPointerCapture={onUp}
     >
-      <div className="relative h-full w-full" style={{ transformOrigin: '0 0', transform: `translate(${view.x}px, ${view.y}px) rotate(${view.rot}rad) scale(${view.zoom})` }}>
-        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" style={{ background: PAPER, filter: greyscale ? 'grayscale(1)' : undefined }} />
-        {children}
+      {/* The dot grid is the workspace's own layer: it pans, twists and zooms with the view but sits under the page and is never saved. */}
+      <svg aria-hidden="true" data-testid="workspace-grid" className="pointer-events-none absolute inset-0 h-full w-full">
+        <defs>
+          <pattern
+            id={gridId}
+            width={step}
+            height={step}
+            patternUnits="userSpaceOnUse"
+            patternTransform={`translate(${PAGE_INSET + view.x} ${PAGE_INSET + view.y}) rotate(${(view.rot * 180) / Math.PI})`}
+          >
+            <circle cx={step / 2} cy={step / 2} r="1.4" style={{ fill: 'var(--color-dots)' }} />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${gridId})`} />
+      </svg>
+      <div ref={stageRef} className="absolute" style={{ inset: PAGE_INSET }}>
+        <div
+          data-testid="page-bounds"
+          className="relative h-full w-full overflow-hidden"
+          style={{ transformOrigin: '0 0', transform: `translate(${view.x}px, ${view.y}px) rotate(${view.rot}rad) scale(${view.zoom})`, ...pageEdge(view.zoom) }}
+        >
+          <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" style={{ background: PAPER, filter: greyscale ? 'grayscale(1)' : undefined }} />
+          {children}
+        </div>
       </div>
       {moved && (
         <button

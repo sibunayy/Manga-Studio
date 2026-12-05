@@ -34,3 +34,9 @@ export async function penStroke(page: Page, selector: string, x1: number, y1: nu
   }
   await pointer(page, selector, 'pointerup', x2, y2, 'pen');
 }
+
+/** Draw a diagonal pen stroke well inside the page, wherever the page is on screen. */
+export async function penAcrossPage(page: Page, selector = '[data-testid=drawing-canvas]') {
+  const b = (await page.locator(selector).boundingBox())!;
+  await penStroke(page, selector, b.x + b.width * 0.3, b.y + b.height * 0.3, b.x + b.width * 0.6, b.y + b.height * 0.5);
+}

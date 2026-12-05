@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { penStroke } from './helpers';
+import { penAcrossPage } from './helpers';
 
 const CANVAS = '[data-testid=drawing-canvas]';
 
@@ -22,7 +22,7 @@ const seed = (page: Page) => page.getAttribute('[data-testid=reference-window]',
 
 async function toSelfCheck(page: Page) {
   await page.getByRole('button', { name: 'Start drill' }).click();
-  await penStroke(page, CANVAS, 120, 300, 320, 420);
+  await penAcrossPage(page, CANVAS);
   await page.getByRole('button', { name: 'Check' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 }
@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 test('full session saves a drill and a payoff attempt', async ({ page }) => {
   await toSelfCheck(page);
   await page.getByRole('button', { name: 'Got it' }).click();
-  await penStroke(page, CANVAS, 150, 300, 300, 450);
+  await penAcrossPage(page, CANVAS);
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByTestId('session-done')).toBeVisible();
   expect(await countAttempts(page)).toBe(2);
@@ -44,7 +44,7 @@ test('full session saves a drill and a payoff attempt', async ({ page }) => {
 test('again produces a different reference seed', async ({ page }) => {
   await page.getByRole('button', { name: 'Start drill' }).click();
   const before = await seed(page);
-  await penStroke(page, CANVAS, 120, 300, 320, 420);
+  await penAcrossPage(page, CANVAS);
   await page.getByRole('button', { name: 'Check' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Again' }).click();
@@ -55,7 +55,7 @@ test('again produces a different reference seed', async ({ page }) => {
 
 test('reload mid-drill resumes at drill with strokes', async ({ page }) => {
   await page.getByRole('button', { name: 'Start drill' }).click();
-  await penStroke(page, CANVAS, 120, 300, 320, 420);
+  await penAcrossPage(page, CANVAS);
   await page.waitForTimeout(5600);
   await page.goto('/?harness=session&lesson=u2-l1');
   await page.waitForSelector(CANVAS);
