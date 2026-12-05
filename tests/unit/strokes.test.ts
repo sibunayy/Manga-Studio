@@ -18,3 +18,14 @@ describe('serialise', () => {
   });
   it('deserialise of bad input gives an empty list', () => expect(deserialise('nope')).toEqual([]));
 });
+
+describe('tone and fill strokes', () => {
+  it('round-trip their colour and tone, and old saves without them still load', () => {
+    const s: Stroke[] = [
+      { tool: 'tone', points: [{ x: 0.1, y: 0.2, p: 0.5, t: 1 }], width: 9, opacity: 1, tone: 0.3, color: '#D6453D' },
+      { tool: 'fill', points: [{ x: 0.3, y: 0.4, p: 0.5, t: 2 }], color: '#3F7FD8' },
+    ];
+    expect(deserialise(serialise(s))).toEqual(s);
+    expect(deserialise('[{"tool":"pencil","points":[]}]')).toEqual([{ tool: 'pencil', points: [] }]);
+  });
+});

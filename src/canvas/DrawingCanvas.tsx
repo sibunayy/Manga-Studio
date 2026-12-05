@@ -1,6 +1,9 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { shouldDraw } from './inputFilter';
-import { widthFor, type Point, type Stroke } from './strokes';
+import { widthFor, type Point, type Stroke, type Tool } from './strokes';
+import { DEFAULT_TONE, INK_COLOR, parseColor } from './palette';
+import { floodRegion, grow, maskBounds, nearestFree, seedRadius } from './fill';
+import { cellPx, tonePattern } from './tone';
 
 export interface DrawingCanvasHandle {
   /** PNG of the strokes without ghosts. With maxSide, scaled down so the longer side is at most maxSide pixels. */
@@ -10,11 +13,15 @@ export interface DrawingCanvasHandle {
 interface Props {
   strokes: Stroke[];
   onStrokesChange: (s: Stroke[]) => void;
-  tool?: 'pencil' | 'eraser';
+  tool?: Tool;
   ghostLayers?: Stroke[][];
   baseWidth?: number;
   /** Width in px and opacity stamped onto each new stroke. Without it strokes use baseWidth and full opacity. */
   brush?: { size: number; opacity: number };
+  /** Colour, and for a tone or tone fill its density, stamped onto new tone and fill strokes. */
+  paint?: { color: string; tone?: number };
+  /** Show the page in greyscale, for the value check. Only the view changes; saved images keep their colour. */
+  greyscale?: boolean;
   className?: string;
   /** Two-finger tap. */
   onUndo?: () => void;
@@ -41,8 +48,10 @@ let scratch: HTMLCanvasElement | null = null;
 
 /** A stroke below full opacity is drawn solid on a scratch layer, then laid on with its alpha, so overlaps inside one stroke don't darken. */
 function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, scale: number, base: number) {
+  if (s.tool === 'fill') return; // a fill is painted from the line art, not stroked
   const a = s.opacity ?? 1;
-  if (a >= 1) return paintStroke(ctx, s, scale, base, false);
+  const tone = s.tool === 'tone';
+  if (a >= 1 && !tone) return paintStroke(ctx, s, scale, base, false);
   const cv = ctx.canvas;
   scratch ??= document.createElement('canvas');
   if (scratch.width !== cv.width || scratch.height !== cv.height) {
@@ -54,6 +63,15 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: Stroke, scale: number, bas
   sc.clearRect(0, 0, scratch.width, scratch.height);
   sc.setTransform(ctx.getTransform());
   paintStroke(sc, s, scale, base, true);
+  if (tone) {
+    // Keep the screentone dots only where the stroke passed.
+    sc.save();
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.globalCompositeOperation = 'source-in';
+    sc.fillStyle = tonePattern(sc, s.tone ?? DEFAULT_TONE, cellPx(scale, ctx.getTransform().a || 1), s.color);
+    sc.fillRect(0, 0, scratch.width, scratch.height);
+    sc.restore();
+  }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha *= a;
@@ -87,6 +105,54 @@ function paintStroke(ctx: CanvasRenderingContext2D, s: Stroke, scale: number, de
 }
 
 /**
+ * Flood-fill the open region under a tap, judged by the line art alone (`ink`), and paint it flat or as
+ * screentone into `out`. `out` sits beneath the line art, so the fill runs under the soft edge of its outline
+ * and filling again replaces the old fill. Returns false when the tap found no open paper.
+ */
+function applyFill(ink: HTMLCanvasElement, out: HTMLCanvasElement, s: Stroke, scale: number, dpr: number): boolean {
+  const pt = s.points[0];
+  if (!pt) return false;
+  const w = ink.width, h = ink.height;
+  const data = ink.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const seed = nearestFree(data, w, h, Math.round(pt.x * scale * dpr), Math.round(pt.y * scale * dpr), seedRadius(dpr));
+  if (!seed) return false;
+  const mask = grow(floodRegion(data, w, h, seed.x, seed.y), w, h, Math.max(1, Math.round(dpr)));
+  const box = maskBounds(mask, w, h);
+  if (!box) return false;
+  const tmp = document.createElement('canvas');
+  tmp.width = box.w;
+  tmp.height = box.h;
+  const t = tmp.getContext('2d')!;
+  const img = t.createImageData(box.w, box.h);
+  const [r, g, b] = parseColor(s.color ?? INK_COLOR);
+  for (let y = 0; y < box.h; y++) {
+    for (let x = 0; x < box.w; x++) {
+      if (!mask[(box.y + y) * w + box.x + x]) continue;
+      const i = (y * box.w + x) * 4;
+      img.data[i] = r;
+      img.data[i + 1] = g;
+      img.data[i + 2] = b;
+      img.data[i + 3] = 255;
+    }
+  }
+  t.putImageData(img, 0, 0);
+  const o = out.getContext('2d')!;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.globalCompositeOperation = 'destination-out';
+  o.drawImage(tmp, box.x, box.y);
+  if (s.tone !== undefined) {
+    t.globalCompositeOperation = 'source-in';
+    t.translate(-box.x, -box.y);
+    t.fillStyle = tonePattern(t, s.tone, cellPx(scale, dpr), s.color);
+    t.fillRect(box.x, box.y, box.w, box.h);
+  }
+  o.globalCompositeOperation = 'source-over';
+  o.drawImage(tmp, box.x, box.y);
+  tmp.width = tmp.height = 0;
+  return true;
+}
+
+/**
  * Page units are multiples of the canvas's shorter side. When the canvas changes shape (rotation),
  * the drawing shrinks just enough that every stroke stays visible, instead of being cropped.
  */
@@ -116,7 +182,7 @@ function release(c: HTMLCanvasElement) {
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function DrawingCanvas(
-  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, brush, className, onUndo, onRedo, children },
+  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, brush, paint, greyscale, className, onUndo, onRedo, children },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -126,6 +192,10 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const scaleRef = useRef(1);
   const strokeLayer = useRef<HTMLCanvasElement | null>(null);
   const ghostLayer = useRef<HTMLCanvasElement | null>(null);
+  /** Fills, painted beneath the line art. Only exists while the drawing has a fill. */
+  const fillLayer = useRef<HTMLCanvasElement | null>(null);
+  /** What the cached layers currently show, so a new stroke is painted on top instead of replaying the page. */
+  const painted = useRef<{ key: string; list: Stroke[]; ghosts: Stroke[][] } | null>(null);
   const frame = useRef(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(IDENTITY);
@@ -143,6 +213,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     if (withGhosts && ghostLayer.current) ctx.drawImage(ghostLayer.current, 0, 0);
+    if (fillLayer.current) ctx.drawImage(fillLayer.current, 0, 0);
     if (strokeLayer.current) ctx.drawImage(strokeLayer.current, 0, 0);
     if (active.current) {
       const dpr = window.devicePixelRatio || 1;
@@ -151,27 +222,56 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     }
   }, [baseWidth]);
 
-  /** Rebuild the cached layers: after a stroke is committed, ghosts change, or the canvas resizes. */
+  /** Bring the cached layers up to date: after a stroke is committed, ghosts change, or the canvas resizes. */
   const rebuild = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
     const r = { width: c.offsetWidth, height: c.offsetHeight };
     const dpr = window.devicePixelRatio || 1;
-    scaleRef.current = fitScale(r.width, r.height, [strokesRef.current, ...ghostLayers]);
+    const list = strokesRef.current;
+    scaleRef.current = fitScale(r.width, r.height, [list, ...ghostLayers]);
     c.dataset.scale = String(scaleRef.current);
-    const paint = (layer: HTMLCanvasElement, list: Stroke[][], alpha: number) => {
-      const ctx = layer.getContext('2d')!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, layer.width, layer.height);
-      ctx.globalAlpha = alpha;
-      for (const l of list) for (const s of l) drawStroke(ctx, s, scaleRef.current, baseWidth);
-      ctx.globalAlpha = 1;
-    };
     // Reuse the layers: allocating two full-size canvases per stroke exhausted iPad Safari's canvas memory.
     strokeLayer.current = layerCanvas(c.width, c.height, strokeLayer.current);
     ghostLayer.current = layerCanvas(c.width, c.height, ghostLayer.current);
-    paint(ghostLayer.current, ghostLayers, 0.2);
-    paint(strokeLayer.current, [strokesRef.current], 1);
+    const key = `${c.width}x${c.height}|${dpr}|${scaleRef.current}|${baseWidth}`;
+    const prev = painted.current?.key === key ? painted.current : null;
+    const ink = strokeLayer.current;
+    const ictx = ink.getContext('2d')!;
+    if (!prev || prev.ghosts !== ghostLayers) {
+      const g = ghostLayer.current.getContext('2d')!;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, c.width, c.height);
+      g.globalAlpha = 0.2;
+      for (const l of ghostLayers) for (const s of l) drawStroke(g, s, scaleRef.current, baseWidth);
+      g.globalAlpha = 1;
+    }
+    // A new stroke at the end of the list paints on top of what is cached; anything else replays the page.
+    const grew = prev !== null && prev.list.length <= list.length && prev.list.every((s, i) => s === list[i]);
+    const from = grew ? prev.list.length : 0;
+    if (list.some((s) => s.tool === 'fill')) fillLayer.current = layerCanvas(c.width, c.height, fillLayer.current);
+    else if (fillLayer.current) {
+      release(fillLayer.current);
+      fillLayer.current = null;
+    }
+    const fill = fillLayer.current;
+    if (from === 0) {
+      for (const l of [ink, fill]) l?.getContext('2d')!.clearRect(0, 0, c.width, c.height);
+    }
+    ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const s of list.slice(from)) {
+      if (s.tool === 'fill') {
+        if (fill) applyFill(ink, fill, s, scaleRef.current, dpr);
+        continue;
+      }
+      drawStroke(ictx, s, scaleRef.current, baseWidth);
+      if (s.tool === 'eraser' && fill) {
+        const f = fill.getContext('2d')!;
+        f.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawStroke(f, s, scaleRef.current, baseWidth);
+      }
+    }
+    painted.current = { key, list, ghosts: ghostLayers };
     compose();
   }, [ghostLayers, baseWidth, compose]);
 
@@ -196,8 +296,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
-      for (const l of [strokeLayer.current, ghostLayer.current]) if (l) release(l);
-      strokeLayer.current = ghostLayer.current = null;
+      for (const l of [strokeLayer.current, ghostLayer.current, fillLayer.current]) if (l) release(l);
+      strokeLayer.current = ghostLayer.current = fillLayer.current = null;
+      painted.current = null;
     },
     [],
   );
@@ -234,6 +335,20 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     const ly = (dx * sn + dy * c) / v.zoom;
     const s = scaleRef.current;
     return { x: lx / s, y: ly / s, p: e.pressure || 0.5, t: e.timeStamp };
+  };
+
+  /** Whether a fill tapped here would find open paper, so a tap on a line leaves no empty undo step. */
+  const canFillAt = (p: Point) => {
+    const ink = strokeLayer.current;
+    if (!ink) return false;
+    const dpr = window.devicePixelRatio || 1;
+    const rad = seedRadius(dpr);
+    const x = Math.round(p.x * scaleRef.current * dpr), y = Math.round(p.y * scaleRef.current * dpr);
+    const x0 = Math.max(0, x - rad), y0 = Math.max(0, y - rad);
+    const w = Math.min(ink.width, x + rad + 1) - x0, h = Math.min(ink.height, y + rad + 1) - y0;
+    if (w <= 0 || h <= 0) return false;
+    const d = ink.getContext('2d')!.getImageData(x0, y0, w, h).data;
+    return !!nearestFree(d, w, h, x - x0, y - y0, rad);
   };
 
   const pair = () => {
@@ -313,10 +428,17 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     } catch {
       /* pointer may already be gone; capture is best effort */
     }
-    const stroke: Stroke = { tool, points: [toPoint(e.nativeEvent)] };
-    if (brush) {
+    const first = toPoint(e.nativeEvent);
+    if (tool === 'fill' && !canFillAt(first)) return;
+    const stroke: Stroke = { tool, points: [first] };
+    if (brush && tool !== 'fill') {
       stroke.width = brush.size;
       stroke.opacity = brush.opacity;
+    }
+    if (tool === 'tone' || tool === 'fill') {
+      if (paint?.color && paint.color !== INK_COLOR) stroke.color = paint.color;
+      if (tool === 'tone') stroke.tone = paint?.tone ?? DEFAULT_TONE;
+      else if (paint?.tone !== undefined) stroke.tone = paint.tone;
     }
     active.current = { id: e.pointerId, stroke };
     schedule();
@@ -325,7 +447,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const onMove = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return touchMove(e);
     const a = active.current;
-    if (!a || e.pointerId !== a.id) return;
+    if (!a || e.pointerId !== a.id || a.stroke.tool === 'fill') return;
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const ev of events.length ? events : [e.nativeEvent]) a.stroke.points.push(toPoint(ev));
     schedule();
@@ -355,7 +477,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       onLostPointerCapture={onUp}
     >
       <div className="relative h-full w-full" style={{ transformOrigin: '0 0', transform: `translate(${view.x}px, ${view.y}px) rotate(${view.rot}rad) scale(${view.zoom})` }}>
-        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" style={{ background: PAPER }} />
+        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" style={{ background: PAPER, filter: greyscale ? 'grayscale(1)' : undefined }} />
         {children}
       </div>
       {moved && (

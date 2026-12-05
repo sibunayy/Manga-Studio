@@ -1,4 +1,6 @@
 import { mulberry32 } from './rng';
+import { poseDistance, rollFigure } from './figure/generate';
+import type { FigureParams } from './figure/types';
 
 export type ReferenceKind = 'none' | 'box' | 'sphere' | 'cylinder' | 'mixed' | 'figure';
 export type Vec3 = [number, number, number];
@@ -13,6 +15,8 @@ export interface Shape {
 export interface ReferenceParams {
   seed: number;
   shapes: Shape[];
+  /** Set for the 'figure' kind: a posable mannequin built from stacked forms instead of loose shapes. */
+  figure?: FigureParams;
   camera: { azimuthDeg: number; elevationDeg: number; distance: number };
   light: { azimuthDeg: number; elevationDeg: number };
 }
@@ -44,25 +48,26 @@ function makeShape(r: () => number, kind: Shape['kind'], position: Vec3): Shape 
 
 function roll(kind: ReferenceKind, seed: number): ReferenceParams {
   const r = mulberry32(seed);
-  const camera = {
-    azimuthDeg: between(r, 0, 359.999),
-    elevationDeg: between(r, -30, 50),
-    distance: between(r, 4, 7),
-  };
+  // A standing figure is much taller than a primitive, so it needs more room and gentler angles.
+  const camera = kind === 'figure'
+    ? { azimuthDeg: between(r, 0, 359.999), elevationDeg: between(r, -10, 35), distance: between(r, 5.8, 7.5) }
+    : { azimuthDeg: between(r, 0, 359.999), elevationDeg: between(r, -30, 50), distance: between(r, 4, 7) };
   const light = { azimuthDeg: between(r, 0, 359.999), elevationDeg: between(r, 15, 75) };
   let shapes: Shape[] = [];
-  if (kind === 'mixed') {
+  let figure: FigureParams | undefined;
+  if (kind === 'figure') {
+    figure = rollFigure(r);
+  } else if (kind === 'mixed') {
     const count = 2 + Math.floor(r() * 2);
     shapes = Array.from({ length: count }, (_, i) => {
       const k = SINGLE_KINDS[Math.floor(r() * 3)];
       const x = (i - (count - 1) / 2) * 1.4;
       return makeShape(r, k, [x, 0, between(r, -0.4, 0.4)]);
     });
-  } else if (kind !== 'none' && kind !== 'figure') {
-    // 'figure' has no generator yet; it yields no primitive shapes until the figure reference lands.
+  } else if (kind !== 'none') {
     shapes = [makeShape(r, kind, [0, 0, 0])];
   }
-  return { seed, shapes, camera, light };
+  return figure ? { seed, shapes, figure, camera, light } : { seed, shapes, camera, light };
 }
 
 function differs(p: ReferenceParams, prev: ReferenceParams): boolean {
@@ -70,6 +75,7 @@ function differs(p: ReferenceParams, prev: ReferenceParams): boolean {
   if (angleDiff(p.light.azimuthDeg, prev.light.azimuthDeg) < 45) return false;
   const a = p.shapes[0]?.size, b = prev.shapes[0]?.size;
   if (a && b && a.every((v, i) => v === b[i])) return false;
+  if (p.figure && prev.figure && poseDistance(p.figure.pose, prev.figure.pose) < 1.5) return false;
   return true;
 }
 

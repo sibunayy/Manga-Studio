@@ -40,7 +40,7 @@ function Figure({ lesson, stage, caption, onZoom }: { lesson: Lesson; stage: Sta
       type="button"
       aria-label={`Enlarge figure: ${caption}`}
       onClick={() => onZoom({ stage, caption })}
-      className="block w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-black/10 hover:ring-azure/60 active:scale-[0.99]"
+      className="block w-full overflow-hidden rounded-chip bg-white text-left ring-1 ring-black/10 hover:ring-black/40 active:scale-[0.99]"
     >
       <FigureSvg lessonId={lesson.id} stage={stage} title={caption} />
     </button>
@@ -56,14 +56,14 @@ function Guide({ lesson, step, onZoom }: { lesson: Lesson; step: SessionStep; on
           {lesson.steps.map((s, i) => (
             <li key={s} className="space-y-1.5">
               <p className="flex gap-2 text-[14.5px] leading-snug">
-                <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-azure text-[11px] font-bold text-night">{i + 1}</span>
+                <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-[11px] font-bold text-snow">{i + 1}</span>
                 <span>{s}</span>
               </p>
               <Figure lesson={lesson} stage={(i + 1) as Stage} caption={`Step ${i + 1}: ${s}`} onZoom={onZoom} />
             </li>
           ))}
         </ol>
-        <p className="mt-3 rounded-xl bg-white/10 p-3 text-[13.5px] leading-snug">{lesson.tip}</p>
+        <p className="mt-3 rounded-chip bg-white/10 p-3 text-[13.5px] leading-snug">{lesson.tip}</p>
       </>
     );
   if (step === 'check') return <p className="text-[15px] leading-relaxed">Compare the dashed lines with your drawing. Where do they differ?</p>;
@@ -90,7 +90,7 @@ function Example({ lesson, onZoom }: { lesson: Lesson; onZoom: (f: { stage: Stag
       <ol className="space-y-2">
         {c.notes.map((n, i) => (
           <li key={n} className="flex gap-2 text-[13.5px] leading-snug">
-            <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-bold text-night">{i + 1}</span>
+            <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-[11px] font-bold text-snow">{i + 1}</span>
             <span>{n}</span>
           </li>
         ))}
@@ -104,7 +104,7 @@ function Sources({ lesson }: { lesson: Lesson }) {
   return (
     <ul className="space-y-3">
       {c.refs.map((r) => (
-        <li key={r.source} className="rounded-xl bg-white/10 p-3">
+        <li key={r.source} className="rounded-chip bg-white/10 p-3">
           <p className="text-[13.5px] font-semibold">{r.source}</p>
           <p className="text-[12.5px] text-white/70">{r.author}</p>
           <p className="mt-1.5 text-[13.5px] leading-snug">{r.takeaway}</p>
@@ -118,8 +118,8 @@ function Sources({ lesson }: { lesson: Lesson }) {
 function Lightbox({ lesson, fig, onClose }: { lesson: Lesson; fig: { stage: Stage; caption: string }; onClose: () => void }) {
   const ref = useDialog(onClose);
   return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={fig.caption} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-[760px] overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={fig.caption} className="fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/70 p-6 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-[760px] overflow-hidden rounded-chip bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <FigureSvg lessonId={lesson.id} stage={fig.stage} title={fig.caption} />
       </div>
       <p className="max-w-[760px] text-center text-[15px] text-snow">{fig.caption}</p>
@@ -172,7 +172,7 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
       {STAGES.map((s, i) => (
         <li key={s.label} aria-current={i === current ? 'step' : undefined} className="flex-1" title={s.label}>
           <span className="sr-only">{s.label}{i < current ? ' (done)' : i === current ? ' (current)' : ''}</span>
-          <span aria-hidden="true" className={`block h-1 rounded-full ${i < current ? 'bg-mint' : i === current ? 'bg-azure' : 'bg-white/20'}`} />
+          <span aria-hidden="true" className={`block h-1 rounded-full ${i < current ? 'bg-mint' : i === current ? 'bg-snow' : 'bg-white/20'}`} />
         </li>
       ))}
     </ol>
@@ -188,8 +188,8 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
         style={{ width: dock.w, ...(floating ? { left: dock.x, top: dock.y, height: dock.h ?? undefined } : null) }}
         className={
           floating
-            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-[22px] bg-night/90 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.35)] ring-1 ring-white/15'
-            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-night text-snow ring-1 ring-white/10 ${right ? 'order-last' : ''}`
+            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-surface bg-night/90 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.35)] ring-1 ring-white/15'
+            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-surface bg-night text-snow ring-1 ring-white/10 ${right ? 'order-last' : ''}`
         }
       >
         <button
@@ -220,7 +220,7 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
   }
 
   return (
-    <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 rounded-[20px] bg-card text-snow">
+    <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 rounded-surface bg-card text-snow">
       <button
         className="group flex h-16 w-full items-center justify-between gap-3 px-5 text-left"
         aria-expanded={open}
@@ -231,7 +231,7 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
         <span className="rounded-full bg-raised px-3.5 py-2 text-sm group-hover:bg-hair">{open ? 'Hide' : 'Steps'}</span>
       </button>
       {open && (
-        <div className="absolute inset-x-0 top-[68px] h-[calc(50vh-64px)] overflow-y-auto rounded-[20px] bg-card px-5 pb-4 pt-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+        <div className="absolute inset-x-0 top-[68px] h-[calc(50vh-64px)] overflow-y-auto rounded-surface bg-card px-5 pb-4 pt-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
           <Content lesson={lesson} step={step} />
         </div>
       )}

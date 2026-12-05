@@ -11,7 +11,7 @@ export type AttemptsState =
  * The saved attempts, with loading and error kept apart from "none yet".
  * Reloads when a session finishes saving, because a save can land after the session screen has closed.
  */
-export function useAttempts(): AttemptsState & { retry: () => void } {
+export function useAttempts(): AttemptsState & { retry: () => void; reload: () => void } {
   const [state, setState] = useState<AttemptsState>({ status: 'loading' });
   const [tries, setTries] = useState(0);
   const saved = useSession((s) => s.savedCount);
@@ -27,5 +27,7 @@ export function useAttempts(): AttemptsState & { retry: () => void } {
     setState({ status: 'loading' });
     setTries((n) => n + 1);
   }, []);
-  return { ...state, retry };
+  /** Fetch again without going back to the loading state, for when the screen is already showing the list. */
+  const reload = useCallback(() => setTries((n) => n + 1), []);
+  return { ...state, retry, reload };
 }

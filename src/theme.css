@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Dark studio chrome around a white page, in the spirit of modern iPad drawing apps. */
+/* Dark studio chrome around a natural white page. Every choice below is explained in DESIGN.md. */
 @theme {
   --color-night: #121214;
   --color-card: #1F2024;
@@ -11,10 +11,12 @@
   --color-azure: #3D8BFF;
   --color-azure-deep: #2B6FE0;  /* filled buttons: white text 4.7:1 */
   --color-azure-press: #1F55BC; /* pressed filled buttons */
-  --color-azure-ink: #6EA8FF;   /* azure as text on dark surfaces: 5:1 on tinted cards */
   --color-mint: #34C759;
   --color-coral: #FF6259;
   --color-page: #F8F6F1;   /* natural white paper; keep in step with PAPER in DrawingCanvas */
+  /* Radius: pills are for controls, surfaces hold content, chips label things. Nothing else. */
+  --radius-surface: 24px;
+  --radius-chip: 12px;
 }
 
 html, body, #root { height: 100%; margin: 0; }
@@ -80,8 +82,19 @@ button, [role="slider"], [role="tab"], canvas, .no-select {
 
 }
 
+/* Motion 1: opacity only, enter only, 150ms. Drawing never waits on an animation. */
+.fade-in { animation: fade-in 150ms ease-out both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* The one identity motif: a brush stroke that thins to a point, like the last inch of a pen line. */
+.ink-rule {
+  display: block; height: 5px; width: 72px; background: currentColor;
+  clip-path: polygon(0 20%, 8% 0, 40% 25%, 100% 50%, 40% 75%, 8% 100%, 0 80%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pill { transition: none; }
+  .fade-in { animation: none; }
 }
 
 /* Loading placeholders stay invisible for a moment, so a fast read never flashes them. */
