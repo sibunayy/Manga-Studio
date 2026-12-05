@@ -49,4 +49,22 @@ describe('session store review fixes', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(db.saveDraft).toHaveBeenCalled();
   });
+
+  it('the rotated reference angle is saved with the draft and comes back on resume', async () => {
+    const camera = { azimuthDeg: 123, elevationDeg: 21, distance: 5.5 };
+    useSession.getState().setCamera(camera);
+    await useSession.getState().persistDraft();
+    const draft = (await db.loadDraft())!;
+    expect(draft.camera).toEqual(camera);
+    useSession.getState().start(lessonById('u2-l1')!, 2);
+    expect(useSession.getState().camera).toBeNull();
+    expect(useSession.getState().resume(draft)).toBe(true);
+    expect(useSession.getState().camera).toEqual(camera);
+  });
+
+  it('a draft saved before camera was stored resumes at the generated angle', () => {
+    const { lesson, reference } = useSession.getState();
+    useSession.getState().resume({ lessonId: lesson!.id, step: 'drill', strokesJson: '[]', reference, savedAt: 1 });
+    expect(useSession.getState().camera).toBeNull();
+  });
 });

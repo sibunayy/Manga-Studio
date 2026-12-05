@@ -80,3 +80,46 @@ test('drawing a stroke does not repaint every earlier stroke on each move', asyn
   await pointer(page, CANVAS, 'pointerup', 200, 500, 'pen');
   expect(calls).toBeLessThan(60);
 });
+
+const VIEW = '[data-testid=reference-view]';
+type Cam = { azimuthDeg: number; elevationDeg: number; distance: number };
+const refCamera = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { __refCamera: Cam }).__refCamera);
+const renders = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { __sessionRenders: number }).__sessionRenders);
+
+async function rotateReference(page: import('@playwright/test').Page) {
+  const box = (await page.locator(VIEW).boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await pointer(page, `${VIEW} canvas`, 'pointerdown', cx, cy, 'touch');
+  for (let i = 1; i <= 8; i++) await pointer(page, `${VIEW} canvas`, 'pointermove', cx + i * 12, cy + i * 4, 'touch');
+  await pointer(page, `${VIEW} canvas`, 'pointerup', cx + 96, cy + 32, 'touch');
+  await page.waitForTimeout(1200); // let orbit damping settle
+}
+
+test('rotating the reference does not re-render the session screen', async ({ page }) => {
+  await page.goto('/?harness=session&lesson=u2-l1&fresh=1');
+  await page.getByRole('button', { name: 'Start drill' }).click();
+  await page.waitForSelector(`${VIEW} canvas`);
+  await page.waitForTimeout(500);
+  const before = await renders(page);
+  const cam = await refCamera(page);
+  await rotateReference(page);
+  expect((await refCamera(page)).azimuthDeg).not.toBeCloseTo(cam.azimuthDeg, 0);
+  expect(await renders(page)).toBe(before);
+});
+
+test('the rotated reference angle survives a reload', async ({ page }) => {
+  await page.goto('/?harness=session&lesson=u2-l1&fresh=1');
+  await page.getByRole('button', { name: 'Start drill' }).click();
+  await page.waitForSelector(`${VIEW} canvas`);
+  await page.waitForTimeout(500);
+  await rotateReference(page);
+  const rotated = await refCamera(page);
+  await penStroke(page, CANVAS, 120, 300, 320, 420); // saves the draft straight away
+  await page.waitForTimeout(300);
+  await page.goto('/?harness=session&lesson=u2-l1');
+  await page.waitForSelector(`${VIEW} canvas`);
+  await page.waitForTimeout(500);
+  const back = await refCamera(page);
+  expect(back.azimuthDeg).toBeCloseTo(rotated.azimuthDeg, 0);
+  expect(back.elevationDeg).toBeCloseTo(rotated.elevationDeg, 0);
+});

@@ -40,9 +40,9 @@
 
 ## Deferred minors
 - duplicate attempt possible if app is killed between saving an attempt and updating the draft — store attempt id in draft
-- a palm on the 3D window can rotate the reference mid-stroke — ignore touch there while a pen stroke is active
-- every orbit frame re-renders the session screen — throttle setCamera
-- camera rotation not saved in the draft
+- ~~a palm on the 3D window can rotate the reference mid-stroke — ignore touch there while a pen stroke is active~~ done 2026-12-05
+- ~~every orbit frame re-renders the session screen — throttle setCamera~~ done 2026-12-05
+- ~~camera rotation not saved in the draft~~ done 2026-12-05
 - safe-area padding, -webkit-touch-callout:none, touch-action:manipulation on buttons
 
 ## Final review fixes
