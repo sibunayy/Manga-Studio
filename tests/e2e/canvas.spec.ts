@@ -66,8 +66,32 @@ test('exported png leaves out ghost layers', async ({ page }) => {
     ctx.drawImage(bmp, 0, 0);
     const d = ctx.getImageData(0, 0, c.width, c.height).data;
     let n = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    // the export is flattened onto the paper, so ink is any pixel darker than it
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 230) n++;
     return n;
   });
   expect(inked).toBe(0);
+});
+
+test.describe('in system dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('page stays natural white and strokes export black on it', async ({ page }) => {
+    await penStroke(page, CANVAS, 100, 100, 300, 200);
+    const bg = await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).backgroundColor, CANVAS);
+    expect(bg).toBe('rgb(248, 246, 241)');
+    const px = await page.evaluate(async () => {
+      const blob = await (window as unknown as { __toPng: () => Promise<Blob> }).__toPng();
+      const bmp = await createImageBitmap(blob);
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(bmp, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let darkest = 255;
+      for (let i = 0; i < d.length; i += 4) darkest = Math.min(darkest, d[i] + d[i + 1] + d[i + 2]);
+      return { corner: [d[0], d[1], d[2], d[3]], darkest };
+    });
+    expect(px.corner).toEqual([248, 246, 241, 255]);
+    expect(px.darkest).toBeLessThan(30);
+  });
 });

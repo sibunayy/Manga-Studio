@@ -14,7 +14,7 @@
   --color-azure-ink: #6EA8FF;   /* azure as text on dark surfaces: 5:1 on tinted cards */
   --color-mint: #34C759;
   --color-coral: #FF6259;
-  --color-page: #FFFFFF;
+  --color-page: #F8F6F1;   /* natural white paper; keep in step with PAPER in DrawingCanvas */
 }
 
 html, body, #root { height: 100%; margin: 0; }
