@@ -31,7 +31,9 @@ const TAP_SLOP = 12;
 /** A touch tap this soon after the Pencil lifts is a resting hand, not an undo or redo. */
 const PEN_QUIET_MS = 400;
 
-const INK = '#17181B';
+/** Strokes are always pure black and the page always natural white, whatever the system appearance. */
+export const INK = '#000000';
+export const PAPER = '#F8F6F1';
 const DEV_MOUSE = import.meta.env.DEV;
 const NO_GHOSTS: Stroke[][] = [];
 
@@ -100,11 +102,17 @@ function fitScale(width: number, height: number, layers: Stroke[][]): number {
   return scale;
 }
 
-function layerCanvas(w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+function layerCanvas(w: number, h: number, reuse?: HTMLCanvasElement | null): HTMLCanvasElement {
+  const c = reuse ?? document.createElement('canvas');
+  if (c.width !== w) c.width = w;
+  if (c.height !== h) c.height = h;
   return c;
+}
+
+/** Free a canvas's backing store now. iPad Safari caps total canvas memory and only frees it lazily. */
+function release(c: HTMLCanvasElement) {
+  c.width = 0;
+  c.height = 0;
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function DrawingCanvas(
@@ -159,8 +167,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       for (const l of list) for (const s of l) drawStroke(ctx, s, scaleRef.current, baseWidth);
       ctx.globalAlpha = 1;
     };
-    strokeLayer.current = layerCanvas(c.width, c.height);
-    ghostLayer.current = layerCanvas(c.width, c.height);
+    // Reuse the layers: allocating two full-size canvases per stroke exhausted iPad Safari's canvas memory.
+    strokeLayer.current = layerCanvas(c.width, c.height, strokeLayer.current);
+    ghostLayer.current = layerCanvas(c.width, c.height, ghostLayer.current);
     paint(ghostLayer.current, ghostLayers, 0.2);
     paint(strokeLayer.current, [strokesRef.current], 1);
     compose();
@@ -184,21 +193,33 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   }, [resize]);
 
   useEffect(() => rebuild(), [strokes, rebuild]);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      for (const l of [strokeLayer.current, ghostLayer.current]) if (l) release(l);
+      strokeLayer.current = ghostLayer.current = null;
+    },
+    [],
+  );
 
   useImperativeHandle(ref, () => ({
     toPng: (maxSide?: number) =>
       new Promise<Blob>((resolve, reject) => {
         const c = canvasRef.current!;
         compose(false);
-        let src: HTMLCanvasElement = c;
-        if (maxSide && Math.max(c.width, c.height) > maxSide) {
-          const k = maxSide / Math.max(c.width, c.height);
-          src = layerCanvas(Math.round(c.width * k), Math.round(c.height * k));
-          src.getContext('2d')!.drawImage(c, 0, 0, src.width, src.height);
-        }
-        src.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+        // Saved drawings carry the paper, so they read as black on natural white anywhere they are shown.
+        const k = maxSide && Math.max(c.width, c.height) > maxSide ? maxSide / Math.max(c.width, c.height) : 1;
+        const out = layerCanvas(Math.round(c.width * k), Math.round(c.height * k));
+        const octx = out.getContext('2d')!;
+        octx.fillStyle = PAPER;
+        octx.fillRect(0, 0, out.width, out.height);
+        octx.drawImage(c, 0, 0, out.width, out.height);
         compose(true);
+        out.toBlob((b) => {
+          release(out);
+          if (b) resolve(b);
+          else reject(new Error('toBlob failed'));
+        }, 'image/png');
       }),
   }));
 
@@ -334,7 +355,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       onLostPointerCapture={onUp}
     >
       <div className="relative h-full w-full" style={{ transformOrigin: '0 0', transform: `translate(${view.x}px, ${view.y}px) rotate(${view.rot}rad) scale(${view.zoom})` }}>
-        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" />
+        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" style={{ background: PAPER }} />
         {children}
       </div>
       {moved && (
