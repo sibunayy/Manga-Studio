@@ -9,12 +9,12 @@ const failIdb = () => {
 test('a storage failure shows an error, not an empty library', async ({ page }) => {
   await page.addInitScript(failIdb);
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('alert')).toContainText("Couldn't load your progress");
   await page.getByRole('button', { name: 'Library' }).click();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('alert')).toContainText("Couldn't load your drawings");
   await expect(page.getByText('Your drawings will appear here after your first session.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Path' }).click();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await expect(page.getByRole('alert')).toContainText("Couldn't load your progress");
 });
 
 test('lesson text is selectable, the canvas and controls are not', async ({ page }) => {

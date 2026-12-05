@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { shouldDraw } from './inputFilter';
 import { widthFor, type Point, type Stroke } from './strokes';
 
@@ -16,7 +16,20 @@ interface Props {
   /** Width in px and opacity stamped onto each new stroke. Without it strokes use baseWidth and full opacity. */
   brush?: { size: number; opacity: number };
   className?: string;
+  /** Two-finger tap. */
+  onUndo?: () => void;
+  /** Three-finger tap. */
+  onRedo?: () => void;
+  /** Overlays that pan, twist and zoom with the page. */
+  children?: React.ReactNode;
 }
+
+interface View { x: number; y: number; rot: number; zoom: number }
+const IDENTITY: View = { x: 0, y: 0, rot: 0, zoom: 1 };
+const TAP_MS = 280;
+const TAP_SLOP = 12;
+/** A touch tap this soon after the Pencil lifts is a resting hand, not an undo or redo. */
+const PEN_QUIET_MS = 400;
 
 const INK = '#17181B';
 const DEV_MOUSE = import.meta.env.DEV;
@@ -95,7 +108,7 @@ function layerCanvas(w: number, h: number): HTMLCanvasElement {
 }
 
 export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function DrawingCanvas(
-  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, brush, className },
+  { strokes, onStrokesChange, tool = 'pencil', ghostLayers = NO_GHOSTS, baseWidth = 2.5, brush, className, onUndo, onRedo, children },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -106,6 +119,13 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const strokeLayer = useRef<HTMLCanvasElement | null>(null);
   const ghostLayer = useRef<HTMLCanvasElement | null>(null);
   const frame = useRef(0);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>(IDENTITY);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const touches = useRef(new Map<number, { x: number; y: number; x0: number; y0: number }>());
+  const gesture = useRef<{ start: number; max: number; moved: boolean; pen: boolean; base: View; a0: number; d0: number; c0: { x: number; y: number } } | null>(null);
+  const penUpAt = useRef(-Infinity);
 
   /** Paint the cached layers plus the active stroke. Cheap: only the active stroke is re-stroked. */
   const compose = useCallback((withGhosts = true) => {
@@ -127,7 +147,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const rebuild = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const r = c.getBoundingClientRect();
+    const r = { width: c.offsetWidth, height: c.offsetHeight };
     const dpr = window.devicePixelRatio || 1;
     scaleRef.current = fitScale(r.width, r.height, [strokesRef.current, ...ghostLayers]);
     c.dataset.scale = String(scaleRef.current);
@@ -149,7 +169,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const resize = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const r = c.getBoundingClientRect();
+    const r = { width: c.offsetWidth, height: c.offsetHeight };
     const dpr = window.devicePixelRatio || 1;
     c.width = Math.round(r.width * dpr);
     c.height = Math.round(r.height * dpr);
@@ -182,10 +202,72 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
       }),
   }));
 
+  /** Screen point to page point: undo the view's pan, rotation and zoom, then the page scale. */
   const toPoint = (e: PointerEvent): Point => {
-    const r = canvasRef.current!.getBoundingClientRect();
+    const r = wrapRef.current!.getBoundingClientRect();
+    const v = viewRef.current;
+    const dx = e.clientX - r.left - v.x;
+    const dy = e.clientY - r.top - v.y;
+    const c = Math.cos(-v.rot), sn = Math.sin(-v.rot);
+    const lx = (dx * c - dy * sn) / v.zoom;
+    const ly = (dx * sn + dy * c) / v.zoom;
     const s = scaleRef.current;
-    return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s, p: e.pressure || 0.5, t: e.timeStamp };
+    return { x: lx / s, y: ly / s, p: e.pressure || 0.5, t: e.timeStamp };
+  };
+
+  const pair = () => {
+    const [a, b] = [...touches.current.values()];
+    return { c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d: Math.hypot(b.x - a.x, b.y - a.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x) };
+  };
+
+  const touchDown = (e: React.PointerEvent) => {
+    const r = wrapRef.current!.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    touches.current.set(e.pointerId, { x, y, x0: x, y0: y });
+    try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* best effort */ }
+    const n = touches.current.size;
+    if (!gesture.current) {
+      const pen = !!active.current || e.timeStamp - penUpAt.current < PEN_QUIET_MS;
+      gesture.current = { start: e.timeStamp, max: n, moved: false, pen, base: viewRef.current, a0: 0, d0: 1, c0: { x, y } };
+    }
+    gesture.current.max = Math.max(gesture.current.max, n);
+    if (n === 2) {
+      const p = pair();
+      Object.assign(gesture.current, { base: viewRef.current, a0: p.ang, d0: p.d, c0: p.c });
+    }
+  };
+
+  const touchMove = (e: React.PointerEvent) => {
+    const t = touches.current.get(e.pointerId);
+    const g = gesture.current;
+    if (!t || !g) return;
+    const r = wrapRef.current!.getBoundingClientRect();
+    t.x = e.clientX - r.left;
+    t.y = e.clientY - r.top;
+    if (Math.hypot(t.x - t.x0, t.y - t.y0) > TAP_SLOP) g.moved = true;
+    if (touches.current.size !== 2 || g.max > 2 || g.pen || active.current) return;
+    const p = pair();
+    const b = g.base;
+    const zoom = Math.min(6, Math.max(0.3, b.zoom * (p.d / g.d0)));
+    const rot = b.rot + (p.ang - g.a0);
+    // keep the page point that was under the starting midpoint under the current midpoint
+    const k = zoom / b.zoom, dr = rot - b.rot, c = Math.cos(dr), sn = Math.sin(dr);
+    const ox = g.c0.x - b.x, oy = g.c0.y - b.y;
+    setView({ zoom, rot, x: p.c.x - (ox * c - oy * sn) * k, y: p.c.y - (ox * sn + oy * c) * k });
+  };
+
+  const touchUp = (e: React.PointerEvent) => {
+    if (!touches.current.delete(e.pointerId)) return;
+    const g = gesture.current;
+    if (touches.current.size === 2 && g) {
+      const p = pair();
+      Object.assign(g, { base: viewRef.current, a0: p.ang, d0: p.d, c0: p.c });
+    }
+    if (touches.current.size > 0 || !g) return;
+    gesture.current = null;
+    if (g.moved || g.pen || e.timeStamp - g.start > TAP_MS) return;
+    if (g.max === 2) onUndo?.();
+    else if (g.max === 3) onRedo?.();
   };
 
   const schedule = () => {
@@ -197,7 +279,9 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   };
 
   const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return touchDown(e);
     if (!shouldDraw(e, DEV_MOUSE)) return;
+    if (gesture.current) gesture.current.pen = true;
     if (active.current) {
       if (active.current.id === e.pointerId) return;
       active.current = null; // a pen-down with a new id means the old stroke lost its pointer-up
@@ -218,6 +302,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   };
 
   const onMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return touchMove(e);
     const a = active.current;
     if (!a || e.pointerId !== a.id) return;
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -226,23 +311,42 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   };
 
   const onUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return touchUp(e);
     const a = active.current;
     if (!a || e.pointerId !== a.id) return;
     active.current = null;
+    penUpAt.current = e.timeStamp;
     onStrokesChange([...strokesRef.current, a.stroke]);
   };
 
+  const moved = view !== IDENTITY;
   return (
-    <canvas
-      ref={canvasRef}
-      data-testid="drawing-canvas"
-      className={className ?? 'block h-full w-full'}
+    <div
+      ref={wrapRef}
+      data-testid="canvas-viewport"
+      data-view={`${view.x.toFixed(1)},${view.y.toFixed(1)},${view.rot.toFixed(3)},${view.zoom.toFixed(3)}`}
+      className={`relative overflow-hidden ${className ?? 'h-full w-full'}`}
       style={{ touchAction: 'none' }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
       onLostPointerCapture={onUp}
-    />
+    >
+      <div className="relative h-full w-full" style={{ transformOrigin: '0 0', transform: `translate(${view.x}px, ${view.y}px) rotate(${view.rot}rad) scale(${view.zoom})` }}>
+        <canvas ref={canvasRef} data-testid="drawing-canvas" className="block h-full w-full" />
+        {children}
+      </div>
+      {moved && (
+        <button
+          type="button"
+          className="pill glass absolute bottom-4 left-1/2 z-10 h-11 -translate-x-1/2 px-5 text-[14px]"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => setView(IDENTITY)}
+        >
+          Reset view
+        </button>
+      )}
+    </div>
   );
 });

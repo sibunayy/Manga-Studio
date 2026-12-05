@@ -31,6 +31,8 @@ test('after got-it on u1-l1 shows the next lesson', async ({ page }) => {
 test('after again shows "Try again"', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue: Ghosted lines' }).click();
   await runToVerdict(page, 'Again');
+  // The verdict saves asynchronously; wait for the fresh drill so Today reads the saved attempt.
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
   await page.getByRole('button', { name: 'Close session' }).click();
   await expect(page.getByRole('button', { name: 'Try again: Ghosted lines' })).toBeVisible();
 });
@@ -51,4 +53,14 @@ test('rail moves between Today, Path and Library and hides in a session', async 
   await rail.getByRole('button', { name: 'Today' }).click();
   await page.getByRole('button', { name: /^Continue:/ }).click();
   await expect(rail).toHaveCount(0);
+});
+
+test('Escape closes the lesson preview and returns focus to the lesson', async ({ page }) => {
+  await page.getByRole('button', { name: 'Path' }).click();
+  const boxes = page.getByRole('button', { name: /^Boxes/ });
+  await boxes.click();
+  await expect(page.getByRole('button', { name: 'Start Boxes' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(boxes).toBeFocused();
 });

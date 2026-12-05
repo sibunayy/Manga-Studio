@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { listAttempts, type Attempt } from './db';
+import type { Attempt } from './db';
+import { useAttempts } from './useAttempts';
+import { LoadError, Skeleton } from '../ui/LoadStates';
 import { beforeAfter, historyByDay, skillMap } from './selectors';
 import { lessonById } from '../curriculum/units';
-import { StorageError } from '../ui/StorageError';
 
 function Picture({ a, label }: { a: Attempt; label: string }) {
   const [url, setUrl] = useState('');
@@ -25,31 +26,28 @@ function ago(t: number): string {
 }
 
 export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
-  const [attempts, setAttempts] = useState<Attempt[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    listAttempts().then(setAttempts, () => setFailed(true));
-  }, []);
+  const lib = useAttempts();
 
   const back = (
     <div className="mb-6 flex items-center gap-4">
       <h1 className="text-[34px] font-bold tracking-tight">Library</h1>
     </div>
   );
-  if (failed)
+  if (lib.status === 'loading')
+    return (
+      <div className="px-6 pt-5" aria-busy="true">
+        {back}
+        <Skeleton className="flex flex-wrap gap-3" blocks={['h-44 w-44', 'h-44 w-44', 'h-44 w-44']} />
+      </div>
+    );
+  if (lib.status === 'error')
     return (
       <div className="px-6 pt-5">
         {back}
-        <div className="max-w-md"><StorageError /></div>
+        <LoadError what="your drawings" onRetry={lib.retry} />
       </div>
     );
-  if (!attempts)
-    return (
-      <div className="px-6 pt-5">
-        {back}
-        <p role="status" className="text-lg text-mist">Loading your drawings…</p>
-      </div>
-    );
+  const { attempts } = lib;
   if (!attempts.length)
     return (
       <div className="px-6 pt-5">

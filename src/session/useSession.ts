@@ -86,7 +86,7 @@ export const useSession = create<SessionState>((set, get) => {
     resume(draft) {
       const lesson = lessonById(draft.lessonId);
       if (!lesson) return false;
-      set({ lesson, step: draft.step, strokes: deserialise(draft.strokesJson), reference: draft.reference, camera: null, error: null, startedAt: draft.savedAt });
+      set({ lesson, step: draft.step, strokes: deserialise(draft.strokesJson), reference: draft.reference, camera: draft.camera ?? null, error: null, startedAt: draft.savedAt });
       return true;
     },
 
@@ -112,12 +112,14 @@ export const useSession = create<SessionState>((set, get) => {
       set({ saving: true });
       if (!(await save('drill', images, v))) return;
       const nextStep = transition(step, { type: 'VERDICT', verdict: v });
+      const fresh = v === 'again' && lesson.reference !== 'none';
       set({
         step: nextStep,
         strokes: [],
-        camera: null,
+        // The reference window keeps its angle unless a new reference replaces it.
+        camera: fresh ? null : get().camera,
         startedAt: Date.now(),
-        reference: v === 'again' && lesson.reference !== 'none' ? generateReference(lesson.reference, newSeed(), reference ?? undefined) : reference,
+        reference: fresh ? generateReference(lesson.reference, newSeed(), reference ?? undefined) : reference,
       });
       await get().persistDraft();
     },
@@ -131,10 +133,10 @@ export const useSession = create<SessionState>((set, get) => {
     },
 
     async persistDraft() {
-      const { lesson, step, strokes, reference } = get();
+      const { lesson, step, strokes, reference, camera } = get();
       if (!lesson || step === 'done') return;
       try {
-        await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, savedAt: Date.now() });
+        await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, camera, savedAt: Date.now() });
         if (get().draftFailures) set({ draftFailures: 0 });
       } catch {
         const n = get().draftFailures + 1;

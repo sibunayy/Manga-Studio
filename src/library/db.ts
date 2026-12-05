@@ -1,6 +1,7 @@
 import { createStore, get, set, del, values, clear } from 'idb-keyval';
 import type { Verdict } from '../curriculum/progression';
 import type { ReferenceParams } from '../reference/params';
+import type { CameraState } from '../reference/construction';
 import type { SessionStep } from '../session/types';
 
 /** An attempt as listed: metadata plus a small thumbnail. The full PNG loads on demand with getAttemptPng. */
@@ -24,6 +25,8 @@ export interface Draft {
   step: SessionStep;
   strokesJson: string;
   reference: ReferenceParams | null;
+  /** The reference angle the user rotated to; absent in drafts saved before this field existed. */
+  camera?: CameraState | null;
   savedAt: number;
 }
 

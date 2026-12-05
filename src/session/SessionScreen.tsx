@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { DrawingCanvas, type DrawingCanvasHandle } from '../canvas/DrawingCanvas';
-import { ReferenceWindow } from '../reference/ReferenceWindow';
+const ReferenceWindow = lazy(() => import('../reference/ReferenceWindow').then((m) => ({ default: m.ReferenceWindow })));
 import { constructionLines } from '../reference/construction';
 import { fitOverlay } from '../check/fitOverlay';
 import { CheckOverlay } from '../check/CheckOverlay';
@@ -39,8 +40,40 @@ const START: Record<Tool, BrushSliders> = {
   eraser: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
 };
 
+declare global {
+  interface Window {
+    __sessionRenders?: number;
+  }
+}
+
+/**
+ * Only what the screen draws. The reference camera changes every frame of a rotation, so it is
+ * read only on the check step, where the overlay follows it; elsewhere a rotation renders nothing here.
+ */
+function useSessionView() {
+  return useSession(
+    useShallow((st) => ({
+      lesson: st.lesson,
+      step: st.step,
+      strokes: st.strokes,
+      reference: st.reference,
+      overlayCamera: st.step === 'check' ? st.camera : null,
+      error: st.error,
+      saving: st.saving,
+      savedCount: st.savedCount,
+      setStrokes: st.setStrokes,
+      setCamera: st.setCamera,
+      next: st.next,
+      check: st.check,
+      verdict: st.verdict,
+      finish: st.finish,
+    })),
+  );
+}
+
 export function SessionScreen({ onExit }: { onExit: () => void }) {
-  const s = useSession();
+  const s = useSessionView();
+  if (typeof window !== 'undefined') window.__sessionRenders = (window.__sessionRenders ?? 0) + 1;
   const orientation = useOrientation();
   const canvas = useRef<DrawingCanvasHandle>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -95,9 +128,9 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
     const r = area.current?.getBoundingClientRect();
     const unit = r ? Math.min(r.width, r.height) : 1;
     const page = r ? { w: r.width / unit, h: r.height / unit } : { w: 1, h: 1 };
-    const lines = constructionLines(s.reference, { light: s.lesson.lightRequired, camera: s.camera ?? undefined });
+    const lines = constructionLines(s.reference, { light: s.lesson.lightRequired, camera: s.overlayCamera ?? undefined });
     return fitOverlay(lines, s.strokes, page);
-  }, [s.step, s.reference, s.lesson, s.camera, s.strokes]);
+  }, [s.step, s.reference, s.lesson, s.overlayCamera, s.strokes]);
 
   if (!s.lesson) return null;
   const images = async () => ({ png: await canvas.current!.toPng(), thumb: await canvas.current!.toPng(320) });
@@ -148,8 +181,9 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           />
         )}
         <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
-          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} />
-          <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
+            <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+          </DrawingCanvas>
           {s.step === 'done' && (
             <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
               <p className="glass rounded-[24px] px-8 py-5 text-xl font-semibold">Saved to your library.</p>
@@ -212,7 +246,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           <div className="absolute bottom-3 right-3 flex gap-2">{actions}</div>
         </div>
       </div>
-      {s.reference && s.step !== 'done' && <ReferenceWindow params={s.reference} onCameraChange={s.setCamera} />}
+      {s.reference && s.step !== 'done' && <Suspense fallback={null}><ReferenceWindow params={s.reference} initialCamera={useSession.getState().camera} onCameraChange={s.setCamera} /></Suspense>}
     </div>
   );
 }
