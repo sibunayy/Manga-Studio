@@ -23,7 +23,7 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webp}'] },
     }),
   ],
   // three.js + r3f lives in the lazy ReferenceWindow chunk (~560 kB raw, ~150 kB gzip); first paint doesn't load it.

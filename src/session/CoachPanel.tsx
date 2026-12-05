@@ -3,6 +3,7 @@ import { useDialog } from '../ui/useDialog';
 import type { Lesson } from '../curriculum/types';
 import { FigureSvg, type Stage } from '../figures/lessons';
 import { CONTENT } from '../lesson/content';
+import { photosFor } from '../lesson/photos';
 import type { SessionStep } from './types';
 import type { Dock } from './useCoachDock';
 
@@ -95,7 +96,27 @@ function Example({ lesson, onZoom }: { lesson: Lesson; onZoom: (f: { stage: Stag
           </li>
         ))}
       </ol>
+      <RealWorld lessonId={lesson.id} />
     </div>
+  );
+}
+
+function RealWorld({ lessonId }: { lessonId: string }) {
+  const photos = photosFor(lessonId);
+  if (photos.length === 0) return null;
+  return (
+    <section aria-label="In the real world" className="space-y-3 border-t border-white/15 pt-3">
+      <h3 className="text-[13px] font-semibold uppercase tracking-wide text-white/70">In the real world</h3>
+      {photos.map((p) => (
+        <figure key={p.id} className="space-y-1.5">
+          <img src={p.src} width={p.width} height={p.height} loading="lazy" decoding="async" alt={p.caption} className="w-full rounded-chip bg-white/10 object-contain" />
+          <figcaption className="text-[13.5px] leading-snug">{p.caption}</figcaption>
+          <p className="text-[11.5px] leading-snug text-white/60">
+            {p.author}. <a href={p.page} target="_blank" rel="noreferrer" className="underline">{p.licence}</a>, via Wikimedia Commons.
+          </p>
+        </figure>
+      ))}
+    </section>
   );
 }
 
