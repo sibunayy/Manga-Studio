@@ -1,0 +1,23 @@
+name: Fetch lesson reference photos
+# One-off helper, approved by Nathan: the cloud sandbox cannot reach Wikimedia, so a runner downloads,
+# licence-checks and shrinks the photos, then commits them to the branch. Deleted once it has run.
+on:
+  push:
+    paths: [scripts/refs-manifest.json, scripts/fetch-refs.mjs]
+    branches: ['claude/**']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock sharp
+      - run: node scripts/fetch-refs.mjs
+      - run: |
+          git config user.name "refs-bot"; git config user.email "refs-bot@users.noreply.github.com"
+          git add public/refs src/lesson/photos.generated.json
+          git commit -m "Add lesson reference photos (fetched from Wikimedia Commons)"
+          git push

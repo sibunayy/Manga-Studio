@@ -10,7 +10,7 @@ const OK = /^(public domain|pd\b|cc0|cc by \d)/i; // no share-alike, no non-comm
 
 const strip = (h = '') => h.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 const manifest = JSON.parse(await readFile(new URL('./refs-manifest.json', import.meta.url), 'utf8'));
-await mkdir('out/refs', { recursive: true });
+await mkdir('public/refs', { recursive: true });
 const out = {};
 for (const m of manifest) {
   const title = `File:${m.file}`;
@@ -24,7 +24,7 @@ for (const m of manifest) {
   const res = await fetch(info.thumburl, { headers: { 'user-agent': UA } });
   if (!res.ok) throw new Error(`${m.id}: download ${res.status}`);
   const { data, info: oi } = await sharp(Buffer.from(await res.arrayBuffer())).resize({ width: m.width, withoutEnlargement: true }).webp({ quality: 74, effort: 6 }).toBuffer({ resolveWithObject: true });
-  await writeFile(`out/refs/${m.id}.webp`, data);
+  await writeFile(`public/refs/${m.id}.webp`, data);
   out[m.id] = {
     width: oi.width, height: oi.height, licence, licenceUrl: strip(x.LicenseUrl?.value) || undefined,
     author: strip(x.Artist?.value).slice(0, 160) || 'Unknown', credit: strip(x.Credit?.value).slice(0, 160),
@@ -32,4 +32,4 @@ for (const m of manifest) {
   };
   console.log(m.id, oi.width + 'x' + oi.height, Math.round(data.length / 1024) + ' KB', licence, '|', out[m.id].author);
 }
-await writeFile('out/photos.generated.json', JSON.stringify(out, null, 2) + '\n');
+await writeFile('src/lesson/photos.generated.json', JSON.stringify(out, null, 2) + '\n');
