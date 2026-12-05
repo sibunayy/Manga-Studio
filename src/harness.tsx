@@ -63,9 +63,10 @@ export function Harness({ name }: { name: string }) {
     );
   }
   if (name === 'reference') {
+    const query = new URLSearchParams(location.search);
     return (
       <div className="relative h-full w-full">
-        <ReferenceWindow params={generateReference('mixed', 1)} />
+        <ReferenceWindow params={generateReference(query.get('kind') === 'figure' ? 'figure' : 'mixed', Number(query.get('seed') ?? 1))} />
       </div>
     );
   }
