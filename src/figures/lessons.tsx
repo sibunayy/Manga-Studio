@@ -5,6 +5,8 @@ import {
   cylinderStrips, groundPatch, shadowFromPoints, smooth, topCap, wobble,
   type Box, type Cyl,
 } from './kit';
+import { UNIT4_SCENES } from './unit4';
+import { UNIT5_SCENES } from './unit5';
 
 export type Stage = 1 | 2 | 3 | 4 | 'example';
 
@@ -545,6 +547,8 @@ const SCENES: Record<string, (s: Stage) => ReactNode> = {
   'u3-l2': coreCast,
   'u3-l3': shadingSphere,
   'u3-l4': shadedForms,
+  ...UNIT4_SCENES,
+  ...UNIT5_SCENES,
 };
 
 export const hasFigure = (lessonId: string) => lessonId in SCENES;
