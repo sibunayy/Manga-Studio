@@ -61,3 +61,7 @@ button:disabled { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) {
   .pill { transition: none; }
 }
+
+/* Loading placeholders stay invisible for a moment, so a fast read never flashes them. */
+.skeleton-wait { animation: skeleton-in 1ms 200ms both; }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }

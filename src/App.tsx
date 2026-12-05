@@ -42,7 +42,7 @@ export default function App() {
       <div className="flex h-full portrait:flex-col-reverse">
         {route !== 'session' && <Rail route={route} go={go} />}
         <main className="min-h-0 min-w-0 flex-1" data-route={route}>
-          {route === 'today' && <TodayScreen onStart={start} draft={draft} onResume={resume} />}
+          {route === 'today' && <TodayScreen onStart={start} draft={draft} onResume={resume} onOpenPath={() => go('map')} />}
           {route === 'map' && <LessonMap onStart={start} />}
           {route === 'session' && <SessionScreen onExit={() => go('today')} />}
           {route === 'library' && <LibraryScreen onGoToday={() => go('today')} />}

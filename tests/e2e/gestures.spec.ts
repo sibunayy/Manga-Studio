@@ -28,6 +28,7 @@ test('two-finger tap undoes, three-finger tap redoes', async ({ page }) => {
   await toDrill(page);
   await penStroke(page, '[data-testid=drawing-canvas]', 400, 300, 700, 300);
   await expect.poll(() => count(page)).toBe('1');
+  await page.waitForTimeout(450); // taps right after the Pencil lifts are treated as a resting hand
   await tap(page, 2);
   await expect.poll(() => count(page)).toBe('0');
   await tap(page, 3);
@@ -51,4 +52,29 @@ test('two-finger drag pans and twists the page; reset view restores it', async (
   await expect.poll(() => count(page)).toBe('0'); // a gesture is not an undo
   await page.getByRole('button', { name: 'Reset view' }).click();
   await expect(page.locator(VP)).toHaveAttribute('data-view', '0.0,0.0,0.000,1.000');
+});
+
+test('a two-finger tap right after a pen stroke is a resting hand, not an undo', async ({ page }) => {
+  await toDrill(page);
+  await penStroke(page, '[data-testid=drawing-canvas]', 400, 300, 700, 300);
+  await tap(page, 2);
+  await page.waitForTimeout(300);
+  await expect.poll(() => count(page)).toBe('1');
+});
+
+test('the Pencil still draws where the finger sees it after the page is zoomed', async ({ page }) => {
+  await toDrill(page);
+  await fire(page, [
+    { type: 'pointerdown', id: 1, x: 400, y: 400 },
+    { type: 'pointerdown', id: 2, x: 500, y: 400 },
+    { type: 'pointermove', id: 1, x: 350, y: 400 },
+    { type: 'pointermove', id: 2, x: 550, y: 400 },
+    { type: 'pointerup', id: 1, x: 350, y: 400 },
+    { type: 'pointerup', id: 2, x: 550, y: 400 },
+  ]);
+  const zoom = async () => Number((await page.locator(VP).getAttribute('data-view'))!.split(',')[3]);
+  await expect.poll(zoom).toBeCloseTo(2, 1);
+  await page.waitForTimeout(450);
+  await penStroke(page, '[data-testid=drawing-canvas]', 420, 300, 520, 300);
+  await expect.poll(() => count(page)).toBe('1');
 });

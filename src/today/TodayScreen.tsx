@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { nextLesson, type NextUp } from '../curriculum/progression';
 import { UNITS, lessonById } from '../curriculum/units';
-import { listAttempts, type Draft } from '../library/db';
+import type { Draft } from '../library/db';
+import { useAttempts } from '../library/useAttempts';
+import { LoadError, Skeleton } from '../ui/LoadStates';
 import { summaries } from '../library/history';
 import type { Lesson } from '../curriculum/types';
 import { FigureSvg } from '../figures/lessons';
@@ -15,18 +17,14 @@ function ago(t: number): string {
   return hrs < 24 ? `${hrs} h ago` : `${Math.round(hrs / 24)} days ago`;
 }
 
-export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson) => void; draft: Draft | null; onResume: () => void }) {
-  const [next, setNext] = useState<NextUp | null>(null);
-  const [done, setDone] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    listAttempts()
-      .catch(() => [])
-      .then((all) => {
-        const s = summaries(all);
-        setNext(nextLesson(s, Date.now()));
-        setDone(new Set(s.filter((x) => x.verdict === 'got-it').map((x) => x.lessonId)));
-      });
-  }, []);
+export function TodayScreen({ onStart, draft, onResume, onOpenPath }: { onStart: (l: Lesson) => void; draft: Draft | null; onResume: () => void; onOpenPath: () => void }) {
+  const lib = useAttempts();
+  const all = lib.status === 'ready' ? lib.attempts : null;
+  const { next, done } = useMemo(() => {
+    if (!all) return { next: null, done: new Set<string>() };
+    const s = summaries(all);
+    return { next: nextLesson(s, Date.now()), done: new Set(s.filter((x) => x.verdict === 'got-it').map((x) => x.lessonId)) };
+  }, [all]);
   const draftLesson = draft ? lessonById(draft.lessonId) : undefined;
 
   return (
@@ -41,6 +39,18 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
           </div>
           <button className="pill pill-primary !min-h-[56px] !px-8" onClick={onResume}>Resume drawing</button>
         </section>
+      )}
+
+      {lib.status === 'loading' && (
+        <div aria-busy="true">
+          <Skeleton className="grid gap-4" blocks={['h-64 landscape:h-72', 'h-28']} />
+        </div>
+      )}
+
+      {lib.status === 'error' && (
+        <LoadError what="your progress" onRetry={lib.retry}>
+          <button className="pill pill-soft !min-h-[52px]" onClick={onOpenPath}>Pick a lesson</button>
+        </LoadError>
       )}
 
       {next && (
@@ -61,7 +71,7 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
         </section>
       )}
 
-      <section aria-label="Your path">
+      {all && <section aria-label="Your path">
         <h2 className="mb-3 text-[17px] font-bold">Your path</h2>
         <ul className="grid gap-3 landscape:grid-cols-3">
           {UNITS.map((u) => {
@@ -79,7 +89,7 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
             );
           })}
         </ul>
-      </section>
+      </section>}
     </div>
   );
 }

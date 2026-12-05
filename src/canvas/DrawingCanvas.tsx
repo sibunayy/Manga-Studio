@@ -28,6 +28,8 @@ interface View { x: number; y: number; rot: number; zoom: number }
 const IDENTITY: View = { x: 0, y: 0, rot: 0, zoom: 1 };
 const TAP_MS = 280;
 const TAP_SLOP = 12;
+/** A touch tap this soon after the Pencil lifts is a resting hand, not an undo or redo. */
+const PEN_QUIET_MS = 400;
 
 const INK = '#17181B';
 const DEV_MOUSE = import.meta.env.DEV;
@@ -122,7 +124,8 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const viewRef = useRef(view);
   viewRef.current = view;
   const touches = useRef(new Map<number, { x: number; y: number; x0: number; y0: number }>());
-  const gesture = useRef<{ start: number; max: number; moved: boolean; base: View; a0: number; d0: number; c0: { x: number; y: number } } | null>(null);
+  const gesture = useRef<{ start: number; max: number; moved: boolean; pen: boolean; base: View; a0: number; d0: number; c0: { x: number; y: number } } | null>(null);
+  const penUpAt = useRef(-Infinity);
 
   /** Paint the cached layers plus the active stroke. Cheap: only the active stroke is re-stroked. */
   const compose = useCallback((withGhosts = true) => {
@@ -223,7 +226,10 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     touches.current.set(e.pointerId, { x, y, x0: x, y0: y });
     try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* best effort */ }
     const n = touches.current.size;
-    if (!gesture.current) gesture.current = { start: e.timeStamp, max: n, moved: false, base: viewRef.current, a0: 0, d0: 1, c0: { x, y } };
+    if (!gesture.current) {
+      const pen = !!active.current || e.timeStamp - penUpAt.current < PEN_QUIET_MS;
+      gesture.current = { start: e.timeStamp, max: n, moved: false, pen, base: viewRef.current, a0: 0, d0: 1, c0: { x, y } };
+    }
     gesture.current.max = Math.max(gesture.current.max, n);
     if (n === 2) {
       const p = pair();
@@ -239,7 +245,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     t.x = e.clientX - r.left;
     t.y = e.clientY - r.top;
     if (Math.hypot(t.x - t.x0, t.y - t.y0) > TAP_SLOP) g.moved = true;
-    if (touches.current.size !== 2 || g.max > 2) return;
+    if (touches.current.size !== 2 || g.max > 2 || g.pen || active.current) return;
     const p = pair();
     const b = g.base;
     const zoom = Math.min(6, Math.max(0.3, b.zoom * (p.d / g.d0)));
@@ -259,7 +265,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     }
     if (touches.current.size > 0 || !g) return;
     gesture.current = null;
-    if (g.moved || e.timeStamp - g.start > TAP_MS) return;
+    if (g.moved || g.pen || e.timeStamp - g.start > TAP_MS) return;
     if (g.max === 2) onUndo?.();
     else if (g.max === 3) onRedo?.();
   };
@@ -275,6 +281,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
   const onDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return touchDown(e);
     if (!shouldDraw(e, DEV_MOUSE)) return;
+    if (gesture.current) gesture.current.pen = true;
     if (active.current) {
       if (active.current.id === e.pointerId) return;
       active.current = null; // a pen-down with a new id means the old stroke lost its pointer-up
@@ -308,6 +315,7 @@ export const DrawingCanvas = forwardRef<DrawingCanvasHandle, Props>(function Dra
     const a = active.current;
     if (!a || e.pointerId !== a.id) return;
     active.current = null;
+    penUpAt.current = e.timeStamp;
     onStrokesChange([...strokesRef.current, a.stroke]);
   };
 

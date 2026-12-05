@@ -123,7 +123,7 @@ function Lightbox({ lesson, fig, onClose }: { lesson: Lesson; fig: { stage: Stag
         <FigureSvg lessonId={lesson.id} stage={fig.stage} title={fig.caption} />
       </div>
       <p className="max-w-[760px] text-center text-[15px] text-snow">{fig.caption}</p>
-      <button type="button" autoFocus className="pill h-11 px-6" onClick={onClose}>Close</button>
+      <button type="button" data-autofocus className="pill h-11 px-6" onClick={onClose}>Close</button>
     </div>
   );
 }
