@@ -5,6 +5,7 @@ import { listAttempts, type Draft } from '../library/db';
 import { summaries } from '../library/history';
 import type { Lesson } from '../curriculum/types';
 import { FigureSvg } from '../figures/lessons';
+import { StorageError } from '../ui/StorageError';
 
 const LABEL: Record<NextUp['reason'], string> = { new: 'Continue', again: 'Try again', review: 'Review' };
 
@@ -18,9 +19,13 @@ function ago(t: number): string {
 export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson) => void; draft: Draft | null; onResume: () => void }) {
   const [next, setNext] = useState<NextUp | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     listAttempts()
-      .catch(() => [])
+      .catch(() => {
+        setFailed(true);
+        return [];
+      })
       .then((all) => {
         const s = summaries(all);
         setNext(nextLesson(s, Date.now()));
@@ -32,6 +37,7 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto px-5 pb-28 pt-6 landscape:px-6">
       <h1 className="text-[34px] font-bold tracking-tight">Today</h1>
+      {failed && <StorageError />}
 
       {draftLesson && (
         <section aria-label="Unfinished drawing" className="flex items-center justify-between gap-4 rounded-[28px] bg-azure/15 p-5 ring-1 ring-azure/30">
@@ -51,8 +57,8 @@ export function TodayScreen({ onStart, draft, onResume }: { onStart: (l: Lesson)
               <h2 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.05] tracking-tight">{next.lesson.title}</h2>
               <p className="mt-3 text-[17px] text-mist">{next.lesson.skill}</p>
             </div>
-            <button className="pill pill-primary !min-h-[60px] !px-5 !text-[17px] w-full whitespace-nowrap landscape:w-auto landscape:self-start landscape:!px-9 landscape:!text-lg" onClick={() => onStart(next.lesson)}>
-              {LABEL[next.reason]}: {next.lesson.title}
+            <button className="pill pill-primary !min-h-[60px] !px-5 !text-[17px] w-full whitespace-nowrap landscape:w-auto landscape:self-start landscape:!px-9 landscape:!text-lg" aria-label={`${LABEL[next.reason]}: ${next.lesson.title}`} onClick={() => onStart(next.lesson)}>
+              {LABEL[next.reason]}
             </button>
           </div>
           <div className="overflow-hidden rounded-2xl bg-white">

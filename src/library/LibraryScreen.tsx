@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listAttempts, type Attempt } from './db';
 import { beforeAfter, historyByDay, skillMap } from './selectors';
 import { lessonById } from '../curriculum/units';
+import { StorageError } from '../ui/StorageError';
 
 function Picture({ a, label }: { a: Attempt; label: string }) {
   const [url, setUrl] = useState('');
@@ -25,8 +26,9 @@ function ago(t: number): string {
 
 export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    listAttempts().then(setAttempts, () => setAttempts([]));
+    listAttempts().then(setAttempts, () => setFailed(true));
   }, []);
 
   const back = (
@@ -34,7 +36,20 @@ export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
       <h1 className="text-[34px] font-bold tracking-tight">Library</h1>
     </div>
   );
-  if (!attempts) return <div className="px-6 pt-5">{back}</div>;
+  if (failed)
+    return (
+      <div className="px-6 pt-5">
+        {back}
+        <div className="max-w-md"><StorageError /></div>
+      </div>
+    );
+  if (!attempts)
+    return (
+      <div className="px-6 pt-5">
+        {back}
+        <p role="status" className="text-lg text-mist">Loading your drawings…</p>
+      </div>
+    );
   if (!attempts.length)
     return (
       <div className="px-6 pt-5">

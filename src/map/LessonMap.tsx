@@ -5,20 +5,25 @@ import { listAttempts } from '../library/db';
 import { summaries } from '../library/history';
 import { FigureSvg } from '../figures/lessons';
 import { CONTENT } from '../lesson/content';
+import { StorageError } from '../ui/StorageError';
 
 type State = 'Not started' | 'Practised' | 'Got it';
 
 const BADGE: Record<State, string> = {
   'Not started': 'bg-raised text-mist',
-  Practised: 'bg-azure/20 text-azure',
+  Practised: 'bg-azure/20 text-azure-ink',
   'Got it': 'bg-mint/20 text-mint',
 };
 
 export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
   const [open, setOpen] = useState<Lesson | null>(null);
   const [states, setStates] = useState<Record<string, State>>({});
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    listAttempts().catch(() => []).then((all) => {
+    listAttempts().catch(() => {
+      setFailed(true);
+      return [];
+    }).then((all) => {
       const m: Record<string, State> = {};
       for (const s of summaries(all)) if (m[s.lessonId] !== 'Got it') m[s.lessonId] = s.verdict === 'got-it' ? 'Got it' : 'Practised';
       setStates(m);
@@ -30,6 +35,7 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
       <div className="mb-6 flex items-center gap-4">
         <h1 className="text-[34px] font-bold tracking-tight">Path</h1>
       </div>
+      {failed && <div className="mb-6"><StorageError /></div>}
       {UNITS.map((u) => (
         <section key={u.unit} className="mb-9">
           <h2 className="mb-3 text-xl font-bold tracking-tight">Unit {u.unit}: {u.title}</h2>
@@ -37,7 +43,7 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
             {u.lessons.map((l) => {
               const st = states[l.id] ?? 'Not started';
               return (
-                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left active:bg-raised" onClick={() => setOpen(l)}>
+                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left hover:bg-raised active:bg-raised" onClick={() => setOpen(l)}>
                   <span className="text-[19px] font-semibold leading-tight">{l.title}</span>
                   <span className={`rounded-full px-3 py-1 text-[13px] ${BADGE[st]}`}>{st}</span>
                 </button>

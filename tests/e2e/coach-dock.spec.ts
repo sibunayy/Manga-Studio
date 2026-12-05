@@ -43,7 +43,7 @@ test('dragging the grip floats the panel over the page, and the page grows', asy
   expect(after).toBeGreaterThan(before + 200);
   const b = (await panel.boundingBox())!;
   expect(b.x).toBeGreaterThan(300);
-  await expect(panel).toHaveCSS('background-color', /0\.6\)$/);
+  await expect(panel).toHaveCSS('background-color', /0\.9\)$/);
 });
 
 test('letting go near the right edge docks the panel on the right', async ({ page }) => {

@@ -37,7 +37,7 @@ export function Dot({ x, y, r = 4.5, color = C.ink, ring }: { x: number; y: numb
 
 export function Label({ x, y, text, anchor = 'middle', color = C.core, size = 11, weight = 600 }: { x: number; y: number; text: string; anchor?: 'start' | 'middle' | 'end'; color?: string; size?: number; weight?: number }) {
   return (
-    <text x={x} y={y} textAnchor={anchor} fontSize={size} fontWeight={weight} fill={color} fontFamily="-apple-system, system-ui, sans-serif">
+    <text className="figure-label" x={x} y={y} textAnchor={anchor} fontSize={size} fontWeight={weight} fill={color} fontFamily="-apple-system, system-ui, sans-serif">
       {text}
     </text>
   );

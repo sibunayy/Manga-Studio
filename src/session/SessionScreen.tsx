@@ -147,7 +147,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
             className={`pointer-events-none absolute inset-y-2.5 z-20 rounded-[22px] bg-azure/15 ring-2 ring-azure/70 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
           />
         )}
-        <div ref={area} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
+        <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
           <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} />
           <CheckOverlay lines={overlay} visible={s.step === 'check'} />
           {s.step === 'done' && (
@@ -165,7 +165,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                 <button
                   aria-label="Pencil"
                   aria-pressed={tool === 'pencil'}
-                  className={`pill px-0 ${tool === 'pencil' ? 'bg-azure text-white' : ''}`}
+                  className={`pill px-0 ${tool === 'pencil' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
                   style={{ width: 44 }}
                   onClick={() => setTool('pencil')}
                 >
@@ -174,7 +174,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                 <button
                   aria-label="Eraser"
                   aria-pressed={tool === 'eraser'}
-                  className={`pill px-0 ${tool === 'eraser' ? 'bg-azure text-white' : ''}`}
+                  className={`pill px-0 ${tool === 'eraser' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
                   style={{ width: 44 }}
                   onClick={() => setTool('eraser')}
                 >

@@ -31,7 +31,7 @@ export function InstallHint() {
       role="note"
       className="glass fixed inset-x-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[480px] items-center justify-between gap-3 rounded-[22px] py-2 pl-4 pr-2 text-[15px] leading-snug landscape:bottom-4 landscape:w-fit"
     >
-      <span>Add to Home Screen to keep your drawings safe.</span>
+      <span>Add to Home Screen so Safari does not clear your drawings.</span>
       <button className="pill glass-flat" onClick={dismiss}>Dismiss</button>
     </div>
   );

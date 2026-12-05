@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const HINT = 'Add to Home Screen to keep your drawings safe.';
+const HINT = 'Add to Home Screen so Safari does not clear your drawings.';
 
 test('install hint shows when not standalone and hides after dismiss', async ({ page }) => {
   await page.goto('/');

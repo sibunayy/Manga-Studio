@@ -552,9 +552,11 @@ export const hasFigure = (lessonId: string) => lessonId in SCENES;
 export function FigureSvg({ lessonId, stage, title }: { lessonId: string; stage: Stage; title: string }) {
   const scene = SCENES[lessonId];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="block h-auto w-full" preserveAspectRatio="xMidYMid meet">
-      <Defs />
-      {scene ? scene(stage) : null}
-    </svg>
+    <div className="figure">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="block h-auto w-full" preserveAspectRatio="xMidYMid meet">
+        <Defs />
+        {scene ? scene(stage) : null}
+      </svg>
+    </div>
   );
 }
