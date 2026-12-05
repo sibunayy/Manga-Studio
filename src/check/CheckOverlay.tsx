@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Polyline } from './fitOverlay';
 
 /** Dashed construction lines over the canvas. Points are in page units (multiples of the shorter side). */
-export function CheckOverlay({ lines, visible }: { lines: Polyline[]; visible: boolean }) {
+/** `strength` fades the guides for lessons that are well practised (1 is full). */
+export function CheckOverlay({ lines, visible, strength = 1 }: { lines: Polyline[]; visible: boolean; strength?: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const [unit, setUnit] = useState(1);
   useEffect(() => {
@@ -18,9 +19,10 @@ export function CheckOverlay({ lines, visible }: { lines: Polyline[]; visible: b
     <svg
       ref={ref}
       data-testid="check-overlay"
+      data-strength={strength}
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full"
-      style={{ opacity: visible ? 1 : 0 }}
+      style={{ opacity: visible ? strength : 0 }}
     >
       {lines.map((l, i) => (
         <polyline

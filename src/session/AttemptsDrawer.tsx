@@ -16,7 +16,7 @@ function Thumb({ a, selected, onTap }: { a: Attempt; selected: boolean; onTap: (
       aria-pressed={selected}
       aria-label={`Show try from ${new Date(a.finishedAt).toLocaleTimeString()} as a ghost`}
       onClick={onTap}
-      className={`h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-page ring-[3px] ${selected ? 'ring-azure' : 'ring-white/10'}`}
+      className={`h-20 w-20 shrink-0 overflow-hidden rounded-chip bg-page ring-[3px] ${selected ? 'ring-snow' : 'ring-white/10'}`}
     >
       {url && <img src={url} alt="" loading="lazy" className="h-full w-full object-contain" />}
     </button>
@@ -47,7 +47,7 @@ export function AttemptsDrawer({ lessonId, refreshKey, onGhost }: { lessonId: st
   return (
     <div className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-24px)] flex-col items-start gap-2">
       {open && (
-        <div className="flex max-w-full gap-2 overflow-x-auto glass rounded-[22px] p-2">
+        <div className="flex max-w-full gap-2 overflow-x-auto glass rounded-surface p-2">
           {items.map((a) => (
             <Thumb key={a.id} a={a} selected={selected === a.id} onTap={() => toggle(a)} />
           ))}
