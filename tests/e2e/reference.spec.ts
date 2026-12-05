@@ -52,3 +52,24 @@ test('dragging the title bar moves the window', async ({ page }) => {
   expect(Math.round(after.x)).toBe(Math.round(before.x - 100));
   expect(Math.round(after.y)).toBe(Math.round(before.y + 80));
 });
+
+async function touchDrag(page: import('@playwright/test').Page, id = 10) {
+  const box = (await page.locator(VIEW).boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await pointer(page, `${VIEW} canvas`, 'pointerdown', cx, cy, 'touch', id);
+  for (let i = 1; i <= 5; i++) await pointer(page, `${VIEW} canvas`, 'pointermove', cx + i * 15, cy, 'touch', id);
+  await pointer(page, `${VIEW} canvas`, 'pointerup', cx + 75, cy, 'touch', id);
+  await page.waitForTimeout(300);
+}
+
+test('a palm on the window does not rotate it while the pen is down', async ({ page }) => {
+  await pointer(page, 'body', 'pointerdown', 40, 400, 'pen');
+  const a = await frames(page);
+  await touchDrag(page);
+  expect(await frames(page)).toBe(a);
+  await pointer(page, 'body', 'pointerup', 60, 420, 'pen');
+  await page.waitForTimeout(600);
+  const b = await frames(page);
+  await touchDrag(page, 11);
+  expect(await frames(page)).toBeGreaterThan(b);
+});

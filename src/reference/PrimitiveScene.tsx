@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { ReferenceParams, Shape } from './params';
@@ -9,6 +9,7 @@ export type { CameraState };
 declare global {
   interface Window {
     __refFrames?: number;
+    __refCamera?: CameraState;
   }
 }
 
@@ -32,17 +33,21 @@ function ShapeMesh({ shape }: { shape: Shape }) {
 }
 
 function FrameCounter() {
-  useFrame(() => {
+  useFrame(({ camera }) => {
     window.__refFrames = (window.__refFrames ?? 0) + 1;
+    window.__refCamera = cameraFromPosition(camera.position);
   });
   return null;
 }
 
-function CameraRig({ params }: { params: ReferenceParams }) {
+function CameraRig({ params, initial }: { params: ReferenceParams; initial?: CameraState | null }) {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
+  // Only a new reference re-aims the camera; later changes to `initial` are the user's own rotation echoing back.
+  const start = useRef(initial);
+  start.current = initial;
   useEffect(() => {
-    const { azimuthDeg, elevationDeg, distance } = params.camera;
+    const { azimuthDeg, elevationDeg, distance } = start.current ?? params.camera;
     camera.position.set(...sphericalToXYZ(azimuthDeg, elevationDeg, distance));
     camera.lookAt(0, 0, 0);
     invalidate();
@@ -50,13 +55,55 @@ function CameraRig({ params }: { params: ReferenceParams }) {
   return null;
 }
 
+export function cameraFromPosition(c: { x: number; y: number; z: number }): CameraState {
+  const r = Math.hypot(c.x, c.y, c.z);
+  return {
+    azimuthDeg: ((Math.atan2(c.x, c.z) / RAD) + 360) % 360,
+    elevationDeg: Math.asin(c.y / r) / RAD,
+    distance: r,
+  };
+}
 
-export function PrimitiveScene({ params, onCameraChange }: { params: ReferenceParams; onCameraChange?: (c: CameraState) => void }) {
+/** Report the camera at most once per animation frame, and once more on unmount if a report is pending. */
+function useFrameCoalesced(report?: (c: CameraState) => void) {
+  const latest = useRef(report);
+  latest.current = report;
+  const pending = useRef<CameraState | null>(null);
+  const raf = useRef(0);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      if (pending.current) latest.current?.(pending.current);
+    },
+    [],
+  );
+  return (c: CameraState) => {
+    pending.current = c;
+    if (raf.current) return;
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0;
+      const next = pending.current;
+      pending.current = null;
+      if (next) latest.current?.(next);
+    });
+  };
+}
+
+export function PrimitiveScene({
+  params,
+  initialCamera,
+  onCameraChange,
+}: {
+  params: ReferenceParams;
+  initialCamera?: CameraState | null;
+  onCameraChange?: (c: CameraState) => void;
+}) {
+  const report = useFrameCoalesced(onCameraChange);
   const lightPos = sphericalToXYZ(params.light.azimuthDeg, params.light.elevationDeg, 10);
   return (
     <>
       <FrameCounter />
-      <CameraRig params={params} />
+      <CameraRig params={params} initial={initialCamera} />
       <ambientLight intensity={0.35} />
       <directionalLight position={lightPos} intensity={2.2} />
       <hemisphereLight args={['#ffffff', '#7A7C86', 0.25]} />
@@ -67,14 +114,7 @@ export function PrimitiveScene({ params, onCameraChange }: { params: ReferencePa
         enablePan={false}
         enableZoom={false}
         onChange={(e) => {
-          if (!onCameraChange || !e) return;
-          const c = e.target.object.position;
-          const r = c.length();
-          onCameraChange({
-            azimuthDeg: ((Math.atan2(c.x, c.z) / RAD) + 360) % 360,
-            elevationDeg: Math.asin(c.y / r) / RAD,
-            distance: r,
-          });
+          if (onCameraChange && e) report(cameraFromPosition(e.target.object.position));
         }}
       />
     </>
