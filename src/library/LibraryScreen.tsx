@@ -4,6 +4,7 @@ import { useAttempts } from './useAttempts';
 import { LoadError, Skeleton } from '../ui/LoadStates';
 import { beforeAfter, historyByDay, skillMap } from './selectors';
 import { lessonById } from '../curriculum/units';
+import { BackupPanel } from './BackupPanel';
 
 function Picture({ a, label }: { a: Attempt; label: string }) {
   const [url, setUrl] = useState('');
@@ -48,20 +49,16 @@ export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
       </div>
     );
   const { attempts } = lib;
-  if (!attempts.length)
-    return (
-      <div className="px-6 pt-5">
-        {back}
+  return (
+    <div className="h-full overflow-y-auto px-6 pb-28 pt-5">
+      {back}
+      {!attempts.length && (
         <div className="flex max-w-md flex-col items-start gap-5 rounded-[24px] bg-card p-6">
           <p className="text-lg text-mist text-pretty">Your drawings will appear here after your first session.</p>
           <button className="pill pill-primary" onClick={onGoToday}>Start today&apos;s lesson</button>
         </div>
-      </div>
-    );
-
-  return (
-    <div className="h-full overflow-y-auto px-6 pb-28 pt-5">
-      {back}
+      )}
+      {attempts.length > 0 && <>
       <section className="mb-10">
         <h2 className="mb-4 text-xl font-bold tracking-tight">Before and after</h2>
         <div className="flex flex-wrap gap-8">
@@ -103,6 +100,8 @@ export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
           </div>
         ))}
       </section>
+      </>}
+      <BackupPanel hasDrawings={attempts.length > 0} onChanged={lib.reload} />
     </div>
   );
 }

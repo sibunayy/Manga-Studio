@@ -1,8 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
+const ci = !!process.env.CI;
+
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL: 'http://localhost:4173', browserName: 'webkit', hasTouch: true },
+  // One retry in CI only, with a trace on that retry, so a real flake shows up as "flaky" in the report instead of being hidden.
+  retries: ci ? 1 : 0,
+  reporter: ci ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL: 'http://localhost:4173', browserName: 'webkit', hasTouch: true, trace: 'on-first-retry' },
   webServer: { command: 'npm run build && npm run preview', port: 4173, reuseExistingServer: true, timeout: 120000 },
   projects: [
     { name: 'ipad-portrait', use: { viewport: { width: 834, height: 1194 } } },

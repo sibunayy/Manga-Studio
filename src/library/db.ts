@@ -1,4 +1,4 @@
-import { createStore, get, set, del, values, clear } from 'idb-keyval';
+import { createStore, get, set, del, values, keys, clear } from 'idb-keyval';
 import type { Verdict } from '../curriculum/progression';
 import type { ReferenceParams } from '../reference/params';
 import type { CameraState } from '../reference/construction';
@@ -27,6 +27,8 @@ export interface Draft {
   reference: ReferenceParams | null;
   /** The reference angle the user rotated to; absent in drafts saved before this field existed. */
   camera?: CameraState | null;
+  /** The id the attempt in progress will be saved under; absent in older drafts. */
+  attemptId?: string;
   savedAt: number;
 }
 
@@ -82,6 +84,10 @@ export async function listAttempts(filter?: { lessonId?: string }): Promise<Atte
     .filter((a) => !filter?.lessonId || a.lessonId === filter.lessonId)
     .map((a) => ({ ...a, thumb: fromStored(a.thumb) }));
   return all.sort((a, b) => b.finishedAt - a.finishedAt);
+}
+
+export async function attemptIds(): Promise<Set<string>> {
+  return new Set((await keys(attempts())).map(String));
 }
 
 export async function getAttemptPng(id: string): Promise<Blob | null> {
