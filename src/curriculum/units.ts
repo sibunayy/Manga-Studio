@@ -1,4 +1,4 @@
-import type { Lesson, Unit } from './types';
+import type { Lesson, Unit, UnitNumber } from './types';
 
 const DRAWABOX_1 = 'https://drawabox.com/lesson/1';
 const DRAWABOX_2 = 'https://drawabox.com/lesson/2';
@@ -7,7 +7,7 @@ const PROKO_ELEMENTS = 'https://www.proko.com/course-lesson/elements-of-light-an
 
 type Draft = Omit<Lesson, 'unit' | 'order' | 'id'>;
 
-function unit(n: 1 | 2 | 3, title: string, drafts: Draft[]): Unit {
+function unit(n: UnitNumber, title: string, drafts: Draft[]): Unit {
   return {
     unit: n,
     title,
