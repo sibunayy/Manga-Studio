@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { DrawingCanvas, type DrawingCanvasHandle } from '../canvas/DrawingCanvas';
-import { ReferenceWindow } from '../reference/ReferenceWindow';
+const ReferenceWindow = lazy(() => import('../reference/ReferenceWindow').then((m) => ({ default: m.ReferenceWindow })));
 import { constructionLines } from '../reference/construction';
 import { fitOverlay } from '../check/fitOverlay';
 import { CheckOverlay } from '../check/CheckOverlay';
@@ -245,7 +245,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           <div className="absolute bottom-3 right-3 flex gap-2">{actions}</div>
         </div>
       </div>
-      {s.reference && s.step !== 'done' && <ReferenceWindow params={s.reference} initialCamera={useSession.getState().camera} onCameraChange={s.setCamera} />}
+      {s.reference && s.step !== 'done' && <Suspense fallback={null}><ReferenceWindow params={s.reference} initialCamera={useSession.getState().camera} onCameraChange={s.setCamera} /></Suspense>}
     </div>
   );
 }

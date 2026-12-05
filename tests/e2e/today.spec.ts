@@ -31,6 +31,8 @@ test('after got-it on u1-l1 shows the next lesson', async ({ page }) => {
 test('after again shows "Try again"', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue: Ghosted lines' }).click();
   await runToVerdict(page, 'Again');
+  // The verdict saves asynchronously; wait for the fresh drill so Today reads the saved attempt.
+  await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
   await page.getByRole('button', { name: 'Close session' }).click();
   await expect(page.getByRole('button', { name: 'Try again: Ghosted lines' })).toBeVisible();
 });

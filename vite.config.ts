@@ -26,5 +26,7 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'] },
     }),
   ],
+  // three.js + r3f lives in the lazy ReferenceWindow chunk (~560 kB raw, ~150 kB gzip); first paint doesn't load it.
+  build: { chunkSizeWarningLimit: 600 },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'node' },
 });
