@@ -181,8 +181,9 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           />
         )}
         <div ref={area} className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
-          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} />
-          <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
+            <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+          </DrawingCanvas>
           {s.step === 'done' && (
             <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
               <p className="glass rounded-[24px] px-8 py-5 text-xl font-semibold">Saved to your library.</p>

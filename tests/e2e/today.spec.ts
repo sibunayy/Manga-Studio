@@ -54,3 +54,13 @@ test('rail moves between Today, Path and Library and hides in a session', async 
   await page.getByRole('button', { name: /^Continue:/ }).click();
   await expect(rail).toHaveCount(0);
 });
+
+test('Escape closes the lesson preview and returns focus to the lesson', async ({ page }) => {
+  await page.getByRole('button', { name: 'Path' }).click();
+  const boxes = page.getByRole('button', { name: /^Boxes/ });
+  await boxes.click();
+  await expect(page.getByRole('button', { name: 'Start Boxes' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(boxes).toBeFocused();
+});

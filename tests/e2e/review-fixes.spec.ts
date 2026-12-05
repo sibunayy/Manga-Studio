@@ -10,7 +10,12 @@ test('startup survives IndexedDB failing', async ({ page }) => {
     };
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Continue: Ghosted lines' })).toBeVisible();
+  // Progress is unknown, so Today says so instead of guessing; a lesson can still be started from the Path.
+  await expect(page.getByRole('alert')).toContainText("Couldn't load your progress");
+  await page.getByRole('button', { name: 'Pick a lesson' }).click();
+  await page.getByRole('button', { name: /^Ghosted lines/ }).click();
+  await page.getByRole('button', { name: 'Start Ghosted lines' }).click();
+  await expect(page.getByRole('button', { name: 'Start drill' })).toBeVisible();
 });
 
 test('reload straight after a stroke keeps the stroke', async ({ page }) => {
