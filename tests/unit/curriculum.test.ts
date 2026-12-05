@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { UNITS, allLessons, lessonById } from '../../src/curriculum/units';
 
-describe('curriculum units 1–3', () => {
+describe('curriculum units', () => {
   const lessons = allLessons();
 
   it('ids are unique', () => {
@@ -44,8 +44,8 @@ describe('curriculum units 1–3', () => {
     expect(JSON.stringify(UNITS)).not.toContain('!');
   });
 
-  it("unit titles are 'Lines', '3D forms', 'Light and shading'", () => {
-    expect(UNITS.map((u) => u.title)).toEqual(['Lines', '3D forms', 'Light and shading']);
+  it("unit titles are in curriculum order", () => {
+    expect(UNITS.map((u) => u.title)).toEqual(['Lines', '3D forms', 'Light and shading', 'Manga construction', 'Proportion']);
   });
 
   it('lessonById finds lessons and returns undefined for unknown ids', () => {

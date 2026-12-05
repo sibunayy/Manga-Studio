@@ -4,6 +4,13 @@ const DRAWABOX_1 = 'https://drawabox.com/lesson/1';
 const DRAWABOX_2 = 'https://drawabox.com/lesson/2';
 const PROKO_SHADING = 'https://www.proko.com/course-lesson/shading-light-and-form-basics';
 const PROKO_ELEMENTS = 'https://www.proko.com/course-lesson/elements-of-light-and-shadow';
+const PROKO_HEAD_FRONT = 'https://www.proko.com/course-lesson/how-to-draw-the-head-front-view';
+const PROKO_HEAD_ANGLES = 'https://www.proko.com/course-lesson/how-to-draw-the-head-from-any-angle';
+const PROKO_FIGURE = 'https://www.proko.com/course/figure-drawing-fundamentals';
+const PROKO_PROPORTION_AVG = 'https://www.proko.com/course-lesson/human-proportions-average-figure';
+const PROKO_LANDMARKS = 'https://www.proko.com/lesson/proportions-and-landmarks';
+const PROKO_CRANIAL = 'https://www.proko.com/course-lesson/human-proportions-cranial-units/';
+const PROKO_IDEAL = 'https://www.proko.com/course-lesson/human-proportions-idealistic-figures';
 
 type Draft = Omit<Lesson, 'unit' | 'order' | 'id'>;
 
@@ -293,6 +300,186 @@ export const UNITS: Unit[] = [
       rubric: [
         { id: 'agree', text: 'All shadows agree on one light direction.' },
         { id: 'cast', text: 'Forms cast shadows on each other.' },
+      ],
+    },
+  ]),
+  unit(4, 'Manga construction', [
+    {
+      title: 'Head ball and cut',
+      skill: 'Loomis head setup',
+      warmup: 'Draw a page of loose circles from your shoulder, each with a cross inside.',
+      steps: [
+        'Draw a circle for the skull, then a vertical centre line and a horizontal brow line.',
+        'Slice a thin flat side off each edge of the circle.',
+        'Hang the jaw below: mark the nose line and chin, then join the cuts to the chin.',
+        'Tilt the reference sphere to a new angle and rebuild the head on it.',
+      ],
+      tip: 'The centre line and brow line are not decoration. Every feature you add later is measured from them.',
+      payoff: 'Draw a manga character head from the front, built on a ball and cut.',
+      method: 'Loomis head construction adapted for manga, Proko',
+      sourceUrl: PROKO_HEAD_FRONT,
+      reference: 'sphere',
+      lightRequired: false,
+      rubric: [
+        { id: 'ball', text: 'The circle is round and the cross wraps around it like contour lines.' },
+        { id: 'cuts', text: 'The two flat sides are even.' },
+        { id: 'chin', text: 'The jaw joins the cuts to a chin on the centre line.' },
+      ],
+    },
+    {
+      title: 'Face guidelines',
+      skill: 'Face proportions',
+      warmup: 'Build three quick heads: ball, cut and jaw.',
+      steps: [
+        'Divide the face into equal thirds with the hairline, brow, nose line and chin.',
+        'Mark the eye line a little below the brow and set the eyes one eye-width apart.',
+        'Place the nose on the nose line and the mouth a third of the way down to the chin.',
+        'Add the ears between the brow line and the nose line, on the flat sides.',
+      ],
+      tip: 'Manga eyes are large and stylised, but the eye line and centre line still decide where they go.',
+      payoff: 'Draw a manga face with big eyes, placed with the guidelines.',
+      method: 'Loomis face guidelines, Proko',
+      sourceUrl: PROKO_HEAD_FRONT,
+      reference: 'sphere',
+      lightRequired: false,
+      rubric: [
+        { id: 'thirds', text: 'The hairline, brow, nose line and chin are about evenly spaced.' },
+        { id: 'eyes', text: 'Both eyes sit on one line, about an eye-width apart.' },
+        { id: 'ears', text: 'The ears sit between the brow line and the nose line.' },
+      ],
+    },
+    {
+      title: 'Turning the head',
+      skill: 'Head turns',
+      warmup: 'Rotate the reference sphere and draw its centre line at each angle.',
+      steps: [
+        'Draw the ball and slide the centre line toward the side the face is turning to.',
+        'Curve the brow line around the ball and add the flat side that faces you.',
+        'Hang the jaw, keeping the chin on the centre line.',
+        'Turn to a full side view and place the ear on the flat side.',
+      ],
+      tip: 'The more the head turns, the closer the centre line gets to the edge and the thinner the face looks.',
+      payoff: 'Draw a character looking back over their shoulder.',
+      method: 'Loomis head from any angle, Proko',
+      sourceUrl: PROKO_HEAD_ANGLES,
+      reference: 'sphere',
+      lightRequired: false,
+      rubric: [
+        { id: 'centre', text: 'The centre line moves toward the edge as the head turns.' },
+        { id: 'brow', text: 'The brow line curves around the ball instead of running straight across.' },
+        { id: 'ear', text: 'In side view the ear sits just behind the middle of the head.' },
+      ],
+    },
+    {
+      title: 'Body as stacked forms',
+      skill: 'Stacked body forms',
+      warmup: 'Draw ellipses and rounded boxes stacked along a centre line.',
+      steps: [
+        'Draw the head, ribcage and pelvis as three forms on one spine line.',
+        'Add the neck and a shoulder line across the top of the ribcage.',
+        'Hang cylinders for the arms from the shoulders and for the legs from the hips.',
+        'Mark every joint with a small circle, then add simple hands and feet.',
+      ],
+      tip: 'Build the torso first. Limbs are easier to place once the ribcage and pelvis are solid.',
+      payoff: 'Draw a standing manga character from stacked forms.',
+      method: 'Figure built from simple forms, Proko',
+      sourceUrl: PROKO_FIGURE,
+      reference: 'mixed',
+      lightRequired: false,
+      rubric: [
+        { id: 'stack', text: 'The ribcage and pelvis are separate forms on one spine line.' },
+        { id: 'limbs', text: 'The arms hang from the shoulders and the legs from the hips.' },
+        { id: 'joints', text: 'Every joint is marked and the limbs join there.' },
+      ],
+    },
+  ]),
+  unit(5, 'Proportion', [
+    {
+      title: 'Heads as a ruler',
+      skill: 'Measuring in heads',
+      warmup: 'Draw a row of eggs, all the same size, as fast as you can.',
+      steps: [
+        'Draw one head near the top of the page. This is your ruler.',
+        'Mark six more heads of the same height straight down, seven in all.',
+        'Mark the chin, chest, waist and crotch against the ruler.',
+        'Add the knees and soles, then draw the figure over the marks.',
+      ],
+      tip: 'Measure from the top of the page down. If you measure up from the feet, the errors pile up at the head.',
+      payoff: 'Draw a standing manga character that is seven heads tall.',
+      method: 'Measuring the figure in heads, Proko',
+      sourceUrl: PROKO_PROPORTION_AVG,
+      reference: 'none',
+      lightRequired: false,
+      rubric: [
+        { id: 'ruler', text: 'My seven heads are about the same height.' },
+        { id: 'half', text: 'The crotch sits about half way down.' },
+        { id: 'knees', text: 'The knees sit about half way between the crotch and the soles.' },
+      ],
+    },
+    {
+      title: 'Body landmarks',
+      skill: 'Body landmarks',
+      warmup: 'Draw a standing figure from memory in under a minute.',
+      steps: [
+        'Mark the shoulder line a little below the chin.',
+        'Put the elbows level with the waist.',
+        'Put the wrists level with the crotch.',
+        'Mark the fingertips about mid-thigh and the knees half way to the floor.',
+      ],
+      tip: 'Check the landmarks against each other. If the wrists sit above the crotch, the arms are too short.',
+      payoff: 'Draw a character with their arms at their sides, checking every landmark.',
+      method: 'Proportions and landmarks, Proko',
+      sourceUrl: PROKO_LANDMARKS,
+      reference: 'none',
+      lightRequired: false,
+      rubric: [
+        { id: 'elbows', text: 'The elbows line up with the waist.' },
+        { id: 'wrists', text: 'The wrists line up with the crotch.' },
+        { id: 'sides', text: 'The left and right sides match.' },
+      ],
+    },
+    {
+      title: 'Limb lengths',
+      skill: 'Limb lengths',
+      warmup: 'Draw a row of arms and legs as simple bars.',
+      steps: [
+        'Measure the arm from the shoulder to the fingertips: about three heads.',
+        'Measure the leg from the crotch to the soles: about three and a half heads.',
+        'Check the hand against the face. It is about as long.',
+        'Check the foot against the head. It is about as long.',
+      ],
+      tip: 'Hands and feet are bigger than most beginners expect. Measure them against the head every time.',
+      payoff: 'Draw a character holding out an open hand, sized against the face.',
+      method: 'Proportions in head units, Proko',
+      sourceUrl: PROKO_CRANIAL,
+      reference: 'none',
+      lightRequired: false,
+      rubric: [
+        { id: 'arm', text: 'The arm is about three heads long.' },
+        { id: 'leg', text: 'The leg is about half the height of the figure.' },
+        { id: 'hand', text: 'The hand is about as long as the face.' },
+      ],
+    },
+    {
+      title: 'Different builds',
+      skill: 'Proportion for different characters',
+      warmup: 'Draw a seven-head figure from memory, then check it against the ruler.',
+      steps: [
+        'Draw the standard seven-head figure on the page.',
+        'Beside it, draw an eight-head figure of the same height: a smaller head and longer legs.',
+        'Draw a six-head figure for a younger character: a larger head and shorter legs.',
+        'Draw a three-head chibi: a huge head on a small body.',
+      ],
+      tip: 'Pick the head count first, then use the same landmarks. Only the head size and the leg length change.',
+      payoff: 'Draw two characters side by side, one tall and one small, with different head counts.',
+      method: 'Idealised figure proportions, Proko',
+      sourceUrl: PROKO_IDEAL,
+      reference: 'none',
+      lightRequired: false,
+      rubric: [
+        { id: 'count', text: 'Each figure has the head count I planned.' },
+        { id: 'young', text: 'Younger or smaller characters have larger heads.' },
+        { id: 'marks', text: 'The landmarks still line up in every figure.' },
       ],
     },
   ]),
