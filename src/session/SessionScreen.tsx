@@ -9,6 +9,9 @@ import { CoachPanel } from './CoachPanel';
 import { AttemptsDrawer } from './AttemptsDrawer';
 import type { Stroke } from '../canvas/strokes';
 import { useSession } from './useSession';
+import { listAttempts } from '../library/db';
+import { summaries } from '../library/history';
+import { scaffoldStrength } from '../curriculum/progression';
 import { useCoachDock } from './useCoachDock';
 import { PillSlider } from '../ui/PillSlider';
 import { ChevronLeftIcon, EraserIcon, PencilIcon, RedoIcon, UndoIcon } from '../ui/icons';
@@ -103,6 +106,19 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
 
   useEffect(() => setRedo([]), [s.step]);
 
+  // The guide fades as this lesson is passed again. Until the history loads, show the full guide.
+  const lessonId = s.lesson?.id;
+  const [strength, setStrength] = useState(1);
+  useEffect(() => {
+    if (!lessonId) return;
+    let live = true;
+    listAttempts({ lessonId }).then(
+      (all) => live && setStrength(scaffoldStrength(summaries(all), lessonId)),
+      () => {},
+    );
+    return () => { live = false; };
+  }, [lessonId]);
+
   const sl = sliders[tool];
   const brush = useMemo(() => ({ size: sizeFromSlider(sl.size), opacity: opacityFromSlider(sl.opacity) }), [sl.size, sl.opacity]);
   const setSlider = (k: keyof BrushSliders) => (v: number) => setSliders((all) => ({ ...all, [tool]: { ...all[tool], [k]: v } }));
@@ -133,7 +149,16 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   }, [s.step, s.reference, s.lesson, s.overlayCamera, s.strokes]);
 
   if (!s.lesson) return null;
-  const images = async () => ({ png: await canvas.current!.toPng(), thumb: await canvas.current!.toPng(320) });
+  // Both renders start now, while the canvas is mounted. A save can outlive this screen, and a second render started later would find the canvas gone.
+  const images = async () => {
+    const c = canvas.current!;
+    const [png, thumb] = await Promise.all([c.toPng(), c.toPng(320)]);
+    return { png, thumb };
+  };
+  // Close waits for a save in flight, and stays put if it failed so the drawing is not lost.
+  const close = async () => {
+    if (await useSession.getState().whenSaved()) onExit();
+  };
   const drawing = s.step === 'warmup' || s.step === 'drill' || s.step === 'payoff';
 
   let actions: React.ReactNode;
@@ -182,7 +207,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
         )}
         <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
           <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
-            <CheckOverlay lines={overlay} visible={s.step === 'check'} />
+            <CheckOverlay lines={overlay} visible={s.step === 'check'} strength={strength} />
           </DrawingCanvas>
           {s.step === 'done' && (
             <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
@@ -190,7 +215,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
             </div>
           )}
           <div className="absolute left-3 top-3 flex gap-2">
-            <button className="pill glass pl-3" onClick={onExit} aria-label="Close session">
+            <button className="pill glass pl-3" onClick={() => void close()} aria-label="Close session">
               <ChevronLeftIcon />
               <span>Close</span>
             </button>
