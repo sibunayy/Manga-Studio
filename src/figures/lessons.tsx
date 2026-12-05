@@ -7,6 +7,9 @@ import {
 } from './kit';
 import { UNIT4_SCENES } from './unit4';
 import { UNIT5_SCENES } from './unit5';
+import { UNIT6_SCENES } from './unit6';
+import { UNIT7_SCENES } from './unit7';
+import { UNIT8_SCENES } from './unit8';
 
 export type Stage = 1 | 2 | 3 | 4 | 'example';
 
@@ -549,6 +552,9 @@ const SCENES: Record<string, (s: Stage) => ReactNode> = {
   'u3-l4': shadedForms,
   ...UNIT4_SCENES,
   ...UNIT5_SCENES,
+  ...UNIT6_SCENES,
+  ...UNIT7_SCENES,
+  ...UNIT8_SCENES,
 };
 
 export const hasFigure = (lessonId: string) => lessonId in SCENES;

@@ -1,12 +1,12 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { allLessons } from '../../src/curriculum/units';
+import { definedLessons } from '../../src/curriculum/units';
 import { CONTENT } from '../../src/lesson/content';
 import { FigureSvg, hasFigure } from '../../src/figures/lessons';
 
 describe('lesson content', () => {
-  for (const l of allLessons()) {
+  for (const l of definedLessons()) {
     it(`${l.id} has figure, notes and in-app references without links`, () => {
       expect(hasFigure(l.id)).toBe(true);
       const c = CONTENT[l.id];
@@ -18,7 +18,7 @@ describe('lesson content', () => {
 });
 
 describe('annotated examples', () => {
-  for (const l of allLessons()) {
+  for (const l of definedLessons()) {
     it(`${l.id} has one numbered marker per note`, () => {
       const svg = renderToStaticMarkup(createElement(FigureSvg, { lessonId: l.id, stage: 'example', title: l.title }));
       const markers = svg.match(/<circle[^>]*r="10"[^>]*fill="#E5483F"/g) ?? [];

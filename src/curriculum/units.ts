@@ -1,4 +1,7 @@
-import type { Lesson, Unit, UnitNumber } from './types';
+import type { Lesson, Unit } from './types';
+import { makeUnit as unit, type Draft } from './draft';
+import { unitReady } from './availability';
+import { LATER_UNITS } from './laterUnits';
 
 const DRAWABOX_1 = 'https://drawabox.com/lesson/1';
 const DRAWABOX_2 = 'https://drawabox.com/lesson/2';
@@ -12,17 +15,7 @@ const PROKO_LANDMARKS = 'https://www.proko.com/lesson/proportions-and-landmarks'
 const PROKO_CRANIAL = 'https://www.proko.com/course-lesson/human-proportions-cranial-units/';
 const PROKO_IDEAL = 'https://www.proko.com/course-lesson/human-proportions-idealistic-figures';
 
-type Draft = Omit<Lesson, 'unit' | 'order' | 'id'>;
-
-function unit(n: UnitNumber, title: string, drafts: Draft[]): Unit {
-  return {
-    unit: n,
-    title,
-    lessons: drafts.map((d, i) => ({ ...d, unit: n, order: i + 1, id: `u${n}-l${i + 1}` })),
-  };
-}
-
-export const UNITS: Unit[] = [
+const CORE_UNITS: Unit[] = [
   unit(1, 'Lines', [
     {
       title: 'Ghosted lines',
@@ -485,8 +478,22 @@ export const UNITS: Unit[] = [
   ]),
 ];
 
+/** Every unit that is written, including those still switched off. */
+export const ALL_UNITS: Unit[] = [...CORE_UNITS, ...LATER_UNITS];
+
+/** Units that are switched on: these drive the Path, Today and the lesson order. */
+export const UNITS: Unit[] = ALL_UNITS.filter((u) => unitReady(u.needs));
+
+/** Units that are written but waiting on a tool. */
+export const LOCKED_UNITS: Unit[] = ALL_UNITS.filter((u) => !unitReady(u.needs));
+
 export function allLessons(): Lesson[] {
   return UNITS.flatMap((u) => u.lessons);
+}
+
+/** Every written lesson, switched on or not. Used to validate content. */
+export function definedLessons(): Lesson[] {
+  return ALL_UNITS.flatMap((u) => u.lessons);
 }
 
 export function lessonById(id: string): Lesson | undefined {
