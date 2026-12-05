@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useDialog } from '../ui/useDialog';
-import { UNITS } from '../curriculum/units';
+import { LOCKED_UNITS, UNITS } from '../curriculum/units';
 import type { Lesson } from '../curriculum/types';
 import { useAttempts } from '../library/useAttempts';
 import { LoadError } from '../ui/LoadStates';
@@ -56,6 +56,19 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
               );
             })}
           </div>
+        </section>
+      ))}
+      {LOCKED_UNITS.map((u) => (
+        <section key={u.unit} className="mb-9" aria-label={`Unit ${u.unit}: ${u.title}, coming soon`}>
+          <h2 className="mb-3 flex items-center gap-3 text-xl font-bold tracking-tight text-mist">
+            Unit {u.unit}: {u.title}
+            <span className="rounded-full bg-raised px-3 py-1 text-[13px] font-normal">Coming soon</span>
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {u.lessons.map((l) => (
+              <li key={l.id} className="rounded-full bg-card px-4 py-2 text-[15px] text-mist">{l.title}</li>
+            ))}
+          </ul>
         </section>
       ))}
       {open && <Preview lesson={open} state={states ? (states[open.id] ?? 'Not started') : null} onClose={() => setOpen(null)} onStart={onStart} />}

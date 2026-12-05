@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { UNITS, allLessons, lessonById } from '../../src/curriculum/units';
+import { ALL_UNITS, UNITS, allLessons, definedLessons, lessonById } from '../../src/curriculum/units';
 
 describe('curriculum units', () => {
-  const lessons = allLessons();
+  const lessons = definedLessons();
 
   it('ids are unique', () => {
     const ids = lessons.map((l) => l.id);
@@ -41,11 +41,16 @@ describe('curriculum units', () => {
   });
 
   it("no lesson text contains '!'", () => {
-    expect(JSON.stringify(UNITS)).not.toContain('!');
+    expect(JSON.stringify(ALL_UNITS)).not.toContain('!');
   });
 
-  it("unit titles are in curriculum order", () => {
+  it("switched-on unit titles are in curriculum order", () => {
     expect(UNITS.map((u) => u.title)).toEqual(['Lines', '3D forms', 'Light and shading', 'Manga construction', 'Proportion']);
+  });
+
+  it('switched-on units are the first five while units 6 to 8 wait on their tools', () => {
+    expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3, 4, 5]);
+    expect(allLessons().length).toBe(lessons.filter((l) => l.unit <= 5).length);
   });
 
   it('lessonById finds lessons and returns undefined for unknown ids', () => {

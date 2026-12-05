@@ -232,4 +232,136 @@ export const CONTENT: Record<string, LessonContent> = {
       { source: 'Proko, Human Proportions: Idealistic Figures', author: 'Stan Prokopenko', takeaway: 'Idealised figures are usually drawn eight or more heads tall. The extra height comes from longer legs, not a bigger torso.' },
     ],
   },
+  'u6-l1': {
+    notes: [
+      'The line of action is one flowing curve through the whole pose.',
+      'The shoulder line tilts one way across the line.',
+      'The hip line tilts the opposite way.',
+      'The line ends at the foot that carries the weight.',
+    ],
+    refs: [
+      { source: 'Proko, The Primary Action Line', author: 'Stan Prokopenko', takeaway: 'Begin every pose with one line that captures its overall movement. Everything else hangs off it.' },
+    ],
+  },
+  'u6-l2': {
+    notes: [
+      'The shoulder line tilts up to the right.',
+      'The hip line tilts the other way, down to the right.',
+      'The spine curves between the two lines. This curve is the line of action.',
+      'The ribcage tilts with the shoulder line and the pelvis tilts with the hip line.',
+    ],
+    refs: [
+      { source: 'Proko, How to Draw Gesture', author: 'Stan Prokopenko', takeaway: 'Bodies are asymmetrical. When the shoulders and hips tilt against each other the pose gains rhythm.' },
+    ],
+  },
+  'u6-l3': {
+    notes: [
+      'A plumb line drops straight down from the pit of the neck.',
+      'It lands on the foot that carries the weight.',
+      'The free leg is bent and relaxed, and its hip drops.',
+      'The second pose passes the same check: its plumb line lands on its supporting foot.',
+    ],
+    refs: [
+      { source: 'Proko, The Figure in Action', author: 'Stan Prokopenko', takeaway: 'A standing figure stays balanced when its weight sits over the supporting foot. Check where the line from the neck lands.' },
+    ],
+  },
+  'u6-l4': {
+    notes: [
+      'The line of action comes first and the forms are built along it.',
+      'The ribcage tilts with the shoulders.',
+      'The pelvis tilts the other way.',
+      'Joint circles mark where the limb cylinders meet.',
+    ],
+    refs: [
+      { source: 'Proko, The Gesture Course', author: 'Stan Prokopenko', takeaway: 'Capture the gesture first, then build simple forms on top of it. If the forms fight the gesture, redraw the forms.' },
+    ],
+  },
+  'u7-l1': {
+    notes: [
+      'The first box stays white. It is the lightest value.',
+      'The last box is the darkest value you can make.',
+      'The middle box is a grey half way between the two ends.',
+      'The steps in between are evenly spaced. Squint to check that no step jumps.',
+    ],
+    refs: [
+      { source: 'Proko, Practice: Value Scale', author: 'Proko', takeaway: 'Work from the two extremes inward. A clear value scale trains you to see and control tone.' },
+    ],
+  },
+  'u7-l2': {
+    notes: [
+      'Small dots set far apart read as a light value.',
+      'Dots that nearly touch read as a dark value.',
+      'The rhythm is even. Every dot sits the same distance from its neighbours.',
+      'In a gradient the dot size changes a little at a time.',
+    ],
+    refs: [
+      { source: 'Clip Studio Tips, An Ultimate Guide to Screentones', author: 'Cyfuko', takeaway: 'Screentone is a pattern whose density sets the value. Denser or larger dots give a darker tone.' },
+    ],
+  },
+  'u7-l3': {
+    notes: [
+      'The lightest shape is the sphere. It stands out against the mid-tone wall.',
+      'The darkest shape is the tall block. It anchors the right side.',
+      'The wall is the mid value and fills most of the picture.',
+      'The cast shadow uses the same dark as the block, so the sphere sits on the ground.',
+    ],
+    refs: [
+      { source: 'Proko, How to Organize Values', author: 'Stan Prokopenko', takeaway: 'Group the picture into a few big value shapes before adding detail. Fewer values read more clearly.' },
+    ],
+  },
+  'u7-l4': {
+    notes: [
+      'The lit side is clear paper.',
+      'The mid tone covers the shadow side.',
+      'The dark tone goes in the core shadow, the darkest band on the form.',
+      'The cast shadow on the ground also uses the dark tone.',
+    ],
+    refs: [
+      { source: 'Proko, Shading: Light and Form Basics', author: 'Stan Prokopenko', takeaway: 'Place tone by form: light, then shadow, then the darkest core and cast shadow.' },
+    ],
+  },
+  'u8-l1': {
+    notes: [
+      'The base hue is the one you choose first.',
+      'The complement sits directly opposite the base on the wheel.',
+      'Analogous hues sit next to the base and feel calm together.',
+      'In use, the base hue dominates and the complement is a small accent.',
+    ],
+    refs: [
+      { source: 'Proko, Color Theory Basics for Digital Painters', author: 'Proko', takeaway: 'Hue, saturation and value are separate controls. A harmony is a rule for choosing hues that work together.' },
+    ],
+  },
+  'u8-l2': {
+    notes: [
+      'In greyscale the red turns into a mid grey.',
+      'The green turns into almost the same grey. Different hues can share one value.',
+      'The three steps of one hue each need a clear difference in value.',
+      'The shaded ball still reads in greyscale because its values step down properly.',
+    ],
+    refs: [
+      { source: 'Proko, The Basic Elements: Shape, Value, Color, Edge', author: 'Stan Prokopenko', takeaway: 'Value is how light or dark a colour is. Check it separately from hue, because the picture reads through value.' },
+    ],
+  },
+  'u8-l3': {
+    notes: [
+      'The base colour fills the whole form first.',
+      'The shadow shape has a hard edge where the surface turns from the light.',
+      'The highlight is one small shape on the lit side.',
+      'The shadow colour is one step darker than the base. Keep it flat, with no blending.',
+    ],
+    refs: [
+      { source: 'Clip Studio Tips, Tips for Cel Shading', author: 'LizStaley', takeaway: 'Put flat shadow shapes on a layer above the base colours. Keep the edges crisp.' },
+    ],
+  },
+  'u8-l4': {
+    notes: [
+      'Skin and hair are chosen first. Everything else is built around them.',
+      'The clothing colours come from one harmony, with one dominant.',
+      'The accent is small and bright, so the eye goes to it first.',
+      'In greyscale the accent still stands out and the shapes still read.',
+    ],
+    refs: [
+      { source: 'Proko, How to Choose Your Colors When Painting', author: 'Proko', takeaway: 'Choose colours at the big level first, then refine. A small set of well-chosen colours holds the picture together.' },
+    ],
+  },
 };

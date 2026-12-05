@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { nextLesson, type NextUp } from '../curriculum/progression';
-import { UNITS, lessonById } from '../curriculum/units';
+import { LOCKED_UNITS, UNITS, lessonById } from '../curriculum/units';
 import type { Draft } from '../library/db';
 import { useAttempts } from '../library/useAttempts';
 import { LoadError, Skeleton } from '../ui/LoadStates';
@@ -73,7 +73,7 @@ export function TodayScreen({ onStart, draft, onResume, onOpenPath }: { onStart:
 
       {all && <section aria-label="Your path">
         <h2 className="mb-3 text-[17px] font-bold">Your path</h2>
-        <ul className="grid gap-3 landscape:grid-cols-3">
+        <ul className="grid gap-3 landscape:grid-cols-4">
           {UNITS.map((u) => {
             const n = u.lessons.filter((l) => done.has(l.id)).length;
             return (
@@ -88,6 +88,15 @@ export function TodayScreen({ onStart, draft, onResume, onOpenPath }: { onStart:
               </li>
             );
           })}
+          {LOCKED_UNITS.map((u) => (
+            <li key={u.unit} className="rounded-[22px] bg-card/60 p-4">
+              <p className="text-[15px] font-semibold text-mist">Unit {u.unit}: {u.title}</p>
+              <div className="mt-3 flex gap-1" aria-hidden="true">
+                {u.lessons.map((l) => <span key={l.id} className="h-1.5 flex-1 rounded-full bg-white/10" />)}
+              </div>
+              <p className="mt-2 text-[13px] text-mist">Coming soon</p>
+            </li>
+          ))}
         </ul>
       </section>}
     </div>
