@@ -1,13 +1,17 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState } from 'react';
 import { TodayScreen } from './today/TodayScreen';
 import { LessonMap } from './map/LessonMap';
 import { LibraryScreen } from './library/LibraryScreen';
-import { SessionScreen } from './session/SessionScreen';
 import { useSession } from './session/useSession';
 import { loadDraft, type Draft } from './library/db';
 import { Rail } from './ui/Rail';
 import type { Lesson } from './curriculum/types';
 import { InstallHint } from './InstallHint';
+
+// The session screen pulls in the canvas and three.js, so it loads as its own chunk.
+// Today, Map and Library paint without it; we fetch it once the shell is idle so Start is instant.
+const loadSessionScreen = () => import('./session/SessionScreen');
+const SessionScreen = lazy(() => loadSessionScreen().then((m) => ({ default: m.SessionScreen })));
 
 export type Route = 'today' | 'session' | 'map' | 'library';
 
@@ -21,6 +25,11 @@ export default function App() {
   const state = useState<Route>('today');
   const [route, go] = state;
   const [draft, setDraft] = useState<Draft | null>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => void loadSessionScreen().catch(() => {}), 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   // Look for an unfinished drawing whenever we are outside a session. Today offers it as a Resume card.
   useEffect(() => {
@@ -44,7 +53,11 @@ export default function App() {
         <main className="min-h-0 min-w-0 flex-1" data-route={route}>
           {route === 'today' && <TodayScreen onStart={start} draft={draft} onResume={resume} />}
           {route === 'map' && <LessonMap onStart={start} />}
-          {route === 'session' && <SessionScreen onExit={() => go('today')} />}
+          {route === 'session' && (
+            <Suspense fallback={<div className="h-full" aria-busy="true" />}>
+              <SessionScreen onExit={() => go('today')} />
+            </Suspense>
+          )}
           {route === 'library' && <LibraryScreen onGoToday={() => go('today')} />}
         </main>
       </div>
