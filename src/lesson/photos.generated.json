@@ -1,1 +1,103 @@
-{}
+{
+  "muybridge-walk": {
+    "width": 1100,
+    "height": 894,
+    "licence": "Public domain",
+    "author": "Muybridge, Eadweard, 1830-1904",
+    "credit": "http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/2551",
+    "title": "Nude woman walking (rbm-QP301M8-1887-016).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ANude_woman_walking_(rbm-QP301M8-1887-016).jpg"
+  },
+  "hokusai-bathing": {
+    "width": 746,
+    "height": 461,
+    "licence": "Public domain",
+    "author": "Katsushika Hokusai",
+    "credit": "Hokusai-Manga; originally uploaded on de:WP by de:Benutzer:Doc Sleeve",
+    "title": "Hokusai-MangaBathingPeople.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AHokusai-MangaBathingPeople.jpg"
+  },
+  "billiard-balls": {
+    "width": 1000,
+    "height": 800,
+    "licence": "Public domain",
+    "author": "Photographer unknown (public domain)",
+    "credit": "Billiard Balls",
+    "title": "Bicentennial Billard Balls.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3ABicentennial_Billard_Balls.jpg"
+  },
+  "durer-head-side": {
+    "width": 729,
+    "height": 892,
+    "licence": "Public domain",
+    "author": "Albrecht Dürer",
+    "credit": "Web Gallery of Art: Image Info about artworkwga QS:P11807,\"d/durer/2/12/9_1528/6books1\"",
+    "title": "Albrecht Dürer - Side and frontal view of the female head type 7 - WGA07262.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AAlbrecht_D%C3%BCrer_-_Side_and_frontal_view_of_the_female_head_type_7_-_WGA07262.jpg"
+  },
+  "durer-head-rear": {
+    "width": 669,
+    "height": 954,
+    "licence": "Public domain",
+    "author": "Albrecht Dürer",
+    "credit": "Web Gallery of Art: Image Info about artworkwga QS:P11807,\"d/durer/2/12/9_1528/6books3\"",
+    "title": "Albrecht Dürer - Rear view of the female head type 7 - WGA07264.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AAlbrecht_D%C3%BCrer_-_Rear_view_of_the_female_head_type_7_-_WGA07264.jpg"
+  },
+  "vitruvian": {
+    "width": 800,
+    "height": 1096,
+    "licence": "Public domain",
+    "author": "Leonardo da Vinci",
+    "credit": "Web Gallery of Art: Image Info about artworkwga QS:P11807,\"/l/leonardo/10anatom/1vitruviu\"",
+    "title": "Vitruvian.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AVitruvian.jpg"
+  },
+  "bridgman-1": {
+    "width": 900,
+    "height": 1349,
+    "licence": "No restrictions",
+    "licenceUrl": "https://www.flickr.com/commons/usage/",
+    "author": "George B. Bridgman, Constructive Anatomy (1920)",
+    "credit": "https://www.flickr.com/photos/internetarchivebookimages/20495977118/ Source book page: https://archive.org/stream/constructiveanat00brid/#page/n217/mode/1up",
+    "title": "Constructive anatomy (1920) (20495977118).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AConstructive_anatomy_(1920)_(20495977118).jpg"
+  },
+  "bridgman-2": {
+    "width": 900,
+    "height": 1345,
+    "licence": "No restrictions",
+    "licenceUrl": "https://www.flickr.com/commons/usage/",
+    "author": "George B. Bridgman, Constructive Anatomy (1920)",
+    "credit": "https://www.flickr.com/photos/internetarchivebookimages/20497242859/ Source book page: https://archive.org/stream/constructiveanat00brid/#page/n208/mode/1up",
+    "title": "Constructive anatomy (1920) (20497242859).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AConstructive_anatomy_(1920)_(20497242859).jpg"
+  },
+  "itten-wheel": {
+    "width": 605,
+    "height": 559,
+    "licence": "Public domain",
+    "author": "Farbkreis Itten 1961.svg: *Zeichner: Malte Ahrens Original uploader was MalteAhrens at de.wikipedia derivative work: Supermerill (talk)",
+    "credit": "Farbkreis Itten 1961.svg",
+    "title": "Farbkreis Itten RVB.png",
+    "page": "https://commons.wikimedia.org/wiki/File%3AFarbkreis_Itten_RVB.png"
+  },
+  "great-wave": {
+    "width": 1100,
+    "height": 759,
+    "licence": "Public domain",
+    "author": "After Katsushika Hokusai",
+    "credit": "Own work",
+    "title": "The Great Wave off Kanagawa.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AThe_Great_Wave_off_Kanagawa.jpg"
+  },
+  "aldrin": {
+    "width": 900,
+    "height": 906,
+    "licence": "Public domain",
+    "author": "Neil Armstrong",
+    "credit": "http://www.hq.nasa.gov/alsj/a11/AS11-40-5903HR.jpg http://www.archive.org/details/AS11-40-5903 (TIFF image) NASA Image and Video Library",
+    "title": "Aldrin Apollo 11 original.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File%3AAldrin_Apollo_11_original.jpg"
+  }
+}
