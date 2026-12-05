@@ -83,7 +83,7 @@ export function ReferenceWindow({
     <div
       data-testid="reference-window"
       data-seed={params.seed}
-      className="absolute z-20 flex flex-col overflow-hidden rounded-[22px] bg-[#ECEDF1] shadow-[0_10px_36px_rgba(0,0,0,0.38),0_0_0_1px_rgba(0,0,0,0.12)]"
+      className="absolute z-20 flex flex-col overflow-hidden rounded-surface bg-[#ECEDF1] shadow-[0_10px_36px_rgba(0,0,0,0.38),0_0_0_1px_rgba(0,0,0,0.12)]"
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     >
       <div

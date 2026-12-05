@@ -12,7 +12,7 @@ type State = 'Not started' | 'Practised' | 'Got it';
 
 const BADGE: Record<State, string> = {
   'Not started': 'bg-raised text-mist',
-  Practised: 'bg-azure/20 text-azure-ink',
+  Practised: 'bg-white/12 text-snow',
   'Got it': 'bg-mint/20 text-mint',
 };
 
@@ -31,7 +31,10 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
   return (
     <div className="h-full overflow-y-auto px-6 pb-28 pt-5">
       <div className="mb-6 flex items-center gap-4">
-        <h1 className="text-[34px] font-bold tracking-tight">Path</h1>
+        <div>
+          <h1 className="text-[34px] font-bold tracking-tight">Path</h1>
+          <span aria-hidden="true" className="ink-rule mt-1 text-mist" />
+        </div>
       </div>
       {lib.status === 'error' && (
         <div className="mb-8">
@@ -45,10 +48,10 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
             {u.lessons.map((l) => {
               const st = states ? (states[l.id] ?? 'Not started') : null;
               return (
-                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left hover:bg-raised active:bg-raised" onClick={() => setOpen(l)}>
+                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-surface bg-card p-5 text-left hover:bg-raised active:bg-raised" onClick={() => setOpen(l)}>
                   <span className="text-[19px] font-semibold leading-tight">{l.title}</span>
                   {st ? (
-                    <span className={`rounded-full px-3 py-1 text-[13px] ${BADGE[st]}`}>{st}</span>
+                    <span className={`rounded-chip px-3 py-1 text-[13px] ${BADGE[st]}`}>{st}</span>
                   ) : (
                     <span aria-hidden="true" className={`h-[26px] w-24 rounded-full bg-raised ${lib.status === 'loading' ? 'skeleton-wait' : 'opacity-0'}`} />
                   )}
@@ -66,12 +69,12 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
 function Preview({ lesson: open, state, onClose, onStart }: { lesson: Lesson; state: State | null; onClose: () => void; onStart: (l: Lesson) => void }) {
   const ref = useDialog(onClose);
   return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="preview-title" className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm landscape:items-center" onClick={onClose}>
-      <div className="w-full max-w-[560px] rounded-[28px] bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="preview-title" className="fade-in fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-4 backdrop-blur-sm landscape:items-center" onClick={onClose}>
+      <div className="w-full max-w-[560px] rounded-surface bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <p className="text-[14px] text-mist">Unit {open.unit}{state ? ` · ${state}` : ''}</p>
         <h2 id="preview-title" className="mt-1 text-[28px] font-bold tracking-tight">{open.title}</h2>
         {open.skill.toLowerCase() !== open.title.toLowerCase() && <p className="mt-1 text-[16px] text-mist">{open.skill}</p>}
-        <div className="mt-4 overflow-hidden rounded-2xl bg-white">
+        <div className="mt-4 overflow-hidden rounded-chip bg-white">
           <FigureSvg lessonId={open.id} stage={3} title={`Example: ${open.title}`} />
         </div>
         <p className="mt-3 text-[15px] leading-snug">{CONTENT[open.id]?.refs[0]?.takeaway}</p>
