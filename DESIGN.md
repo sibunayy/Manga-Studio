@@ -11,6 +11,9 @@ Dials: **ENERGY 1, RHYTHM 2, MOTION 1.** Quiet, steady, almost still.
 ## The page
 
 - Paper is natural white `#F8F6F1` (`--color-page`, `PAPER` in `DrawingCanvas`, kept in step by hand) and ink is pure black, whatever the system appearance. Exports are flattened onto the paper.
+- The page sits on a dark grey workspace (`--color-desk`) with a faint dot grid (`--color-dots`, `canvas/workspace.ts`). At rest the page is inset 12px so its edge shows; when you pan, twist or zoom, the page and the grid move together, so you can always see where the page ends. The grid is a background layer: it sits under the page and is never saved. A pen stroke has to start on the page.
+- The page's edge is a 1.5px light ring and a soft dark glow, and its corners are `rounded-chip`. All three are divided by the zoom so they look the same on screen at any zoom and rotation.
+- Exports and Library thumbnails come from the page canvas alone (flattened onto the paper), so the workspace is never in them.
 - The chrome around it is dark (`--color-night` and friends) so the paper is the brightest, widest thing on screen. There is no light theme.
 
 ## Colour
@@ -35,8 +38,8 @@ Three shapes, no others.
 | Token | Value | For |
 | --- | --- | --- |
 | `rounded-full` | pill | Buttons, tabs, sliders: things a finger presses. Also progress dots and bars, which are geometry. |
-| `rounded-surface` | 24px | Cards, dialogs, panels, the page. |
-| `rounded-chip` | 12px | Badges, notes, thumbnails, images inside a card. |
+| `rounded-surface` | 24px | Cards, dialogs, panels, the workspace that holds the page. |
+| `rounded-chip` | 12px | Badges, notes, thumbnails, images inside a card, the page itself (inset 12px inside the 24px workspace). |
 
 ## Type
 

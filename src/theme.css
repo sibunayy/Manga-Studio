@@ -13,6 +13,8 @@
   --color-azure-press: #1F55BC; /* pressed filled buttons */
   --color-mint: #34C759;
   --color-coral: #FF6259;
+  --color-desk: #2A2B30;   /* the workspace behind the page: dark grey, lighter than the chrome so the page's edge and the chrome's edge both read */
+  --color-dots: rgba(255, 255, 255, 0.2); /* its dot grid */
   --color-page: #F8F6F1;   /* natural white paper; keep in step with PAPER in DrawingCanvas */
   /* Radius: pills are for controls, surfaces hold content, chips label things. Nothing else. */
   --radius-surface: 24px;
