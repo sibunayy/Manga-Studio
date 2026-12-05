@@ -6,7 +6,7 @@ import sharp from 'sharp';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 const UA = 'MangaStudioLessonRefs/1.0 (https://github.com/sibunayy/Manga-Studio)';
-const OK = /^(public domain|pd\b|cc0|cc by \d)/i; // no share-alike, no non-commercial
+const OK = /^(public domain|no restrictions|pd\b|cc0|cc by \d)/i; // no share-alike, no non-commercial
 
 const strip = (h = '') => h.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 const manifest = JSON.parse(await readFile(new URL('./refs-manifest.json', import.meta.url), 'utf8'));
@@ -27,7 +27,7 @@ for (const m of manifest) {
   await writeFile(`public/refs/${m.id}.webp`, data);
   out[m.id] = {
     width: oi.width, height: oi.height, licence, licenceUrl: strip(x.LicenseUrl?.value) || undefined,
-    author: strip(x.Artist?.value).slice(0, 160) || 'Unknown', credit: strip(x.Credit?.value).slice(0, 160),
+    author: m.author || strip(x.Artist?.value).slice(0, 160) || "Unknown", credit: strip(x.Credit?.value).slice(0, 160),
     title: m.file, page: `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
   };
   console.log(m.id, oi.width + 'x' + oi.height, Math.round(data.length / 1024) + ' KB', licence, '|', out[m.id].author);
