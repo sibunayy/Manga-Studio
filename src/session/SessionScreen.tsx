@@ -216,16 +216,16 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
             aria-hidden="true"
             data-testid="dock-hint"
             style={{ width: coachDock.w }}
-            className={`pointer-events-none absolute inset-y-2.5 z-20 rounded-[22px] bg-azure/15 ring-2 ring-azure/70 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
+            className={`pointer-events-none absolute inset-y-2.5 z-20 rounded-surface bg-white/10 ring-2 ring-white/60 ${coachDock.hint === 'left' ? 'left-2.5' : 'right-2.5'}`}
           />
         )}
-        <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
+        <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-surface bg-page">
           <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={activeTool} brush={brush} paint={paint} greyscale={grey && s.step === 'check'} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
             <CheckOverlay lines={overlay} visible={s.step === 'check'} strength={strength} />
           </DrawingCanvas>
           {s.step === 'done' && (
             <div data-testid="session-done" className="absolute inset-0 flex items-center justify-center">
-              <p className="glass rounded-[24px] px-8 py-5 text-xl font-semibold">Saved to your library.</p>
+              <p className="glass rounded-surface px-8 py-5 text-xl font-semibold">Saved to your library.</p>
             </div>
           )}
           <div className="absolute left-3 top-3 flex gap-2">
@@ -238,7 +238,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                 <button
                   aria-label="Pencil"
                   aria-pressed={tool === 'pencil'}
-                  className={`pill px-0 ${tool === 'pencil' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                  className={`pill px-0 ${tool === 'pencil' ? 'bg-snow text-night' : 'hover:bg-white/10'}`}
                   style={{ width: 44 }}
                   onClick={() => setTool('pencil')}
                 >
@@ -247,7 +247,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                 <button
                   aria-label="Eraser"
                   aria-pressed={tool === 'eraser'}
-                  className={`pill px-0 ${tool === 'eraser' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                  className={`pill px-0 ${tool === 'eraser' ? 'bg-snow text-night' : 'hover:bg-white/10'}`}
                   style={{ width: 44 }}
                   onClick={() => setTool('eraser')}
                 >
@@ -258,7 +258,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                     <button
                       aria-label="Tone brush"
                       aria-pressed={tool === 'tone'}
-                      className={`pill px-0 ${tool === 'tone' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                      className={`pill px-0 ${tool === 'tone' ? 'bg-snow text-night' : 'hover:bg-white/10'}`}
                       style={{ width: 44 }}
                       onClick={() => setTool('tone')}
                     >
@@ -267,7 +267,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                     <button
                       aria-label="Fill"
                       aria-pressed={tool === 'fill'}
-                      className={`pill px-0 ${tool === 'fill' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                      className={`pill px-0 ${tool === 'fill' ? 'bg-snow text-night' : 'hover:bg-white/10'}`}
                       style={{ width: 44 }}
                       onClick={() => setTool('fill')}
                     >

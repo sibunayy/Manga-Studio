@@ -40,7 +40,7 @@ export function Harness({ name }: { name: string }) {
             <h2 className="mb-2 text-sm font-semibold">{l.id} {l.title}</h2>
             <div className="grid grid-cols-5 gap-2">
               {stages.map((st) => (
-                <div key={String(st)} className="overflow-hidden rounded-xl bg-white">
+                <div key={String(st)} className="overflow-hidden rounded-chip bg-white">
                   <FigureSvg lessonId={l.id} stage={st} title={`${l.title} ${st}`} />
                 </div>
               ))}

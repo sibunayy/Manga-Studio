@@ -12,7 +12,7 @@ interface Props {
   onFillMode: (m: FillMode) => void;
 }
 
-const ring = 'ring-2 ring-azure ring-offset-2 ring-offset-[#18191D]';
+const ring = 'ring-2 ring-snow ring-offset-2 ring-offset-[#18191D]';
 
 /** Screentone dots as a chip background: black dots on paper, sized to the density. */
 function dots(level: number): React.CSSProperties {
@@ -24,14 +24,14 @@ function dots(level: number): React.CSSProperties {
 export function PalettePanel({ tool, color, tone, fillMode, onColor, onTone, onFillMode }: Props) {
   const showTone = tool === 'tone' || fillMode === 'tone';
   return (
-    <div role="group" aria-label="Palette" className="glass absolute left-[84px] top-[68px] z-10 flex max-w-[calc(100%-96px)] flex-col gap-3 rounded-[24px] p-3">
+    <div role="group" aria-label="Palette" className="glass absolute left-[84px] top-[68px] z-10 flex max-w-[calc(100%-96px)] flex-col gap-3 rounded-surface p-3">
       {tool === 'fill' && (
         <div role="group" aria-label="Fill with" className="flex gap-1 self-start rounded-full bg-white/10 p-1">
           {(['flat', 'tone'] as const).map((m) => (
             <button
               key={m}
               aria-pressed={fillMode === m}
-              className={`pill px-4 text-[15px] ${fillMode === m ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+              className={`pill px-4 text-[15px] ${fillMode === m ? 'bg-snow text-night' : 'hover:bg-white/10'}`}
               onClick={() => onFillMode(m)}
             >
               {m === 'flat' ? 'Flat colour' : 'Screentone'}
@@ -58,7 +58,7 @@ export function PalettePanel({ tool, color, tone, fillMode, onColor, onTone, onF
               key={t}
               aria-label={`Tone ${Math.round(t * 100)}%`}
               aria-pressed={tone === t}
-              className={`flex h-11 w-14 shrink-0 items-end justify-center rounded-xl pb-0.5 text-[12px] font-semibold text-black ${tone === t ? ring : 'ring-1 ring-white/25'}`}
+              className={`flex h-11 w-14 shrink-0 items-end justify-center rounded-chip pb-0.5 text-[12px] font-semibold text-black ${tone === t ? ring : 'ring-1 ring-white/25'}`}
               style={dots(t)}
               onClick={() => onTone(t)}
             >

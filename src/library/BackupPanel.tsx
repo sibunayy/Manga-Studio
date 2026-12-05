@@ -57,7 +57,7 @@ export function BackupPanel({ hasDrawings, onChanged }: { hasDrawings: boolean; 
   };
 
   return (
-    <section aria-labelledby="backup-title" data-testid="backup-panel" className="mt-10 max-w-xl rounded-[24px] bg-card p-6">
+    <section aria-labelledby="backup-title" data-testid="backup-panel" className="mt-10 max-w-xl rounded-surface bg-card p-6">
       <h2 id="backup-title" className="text-xl font-bold tracking-tight">Backup</h2>
       <p className="mt-2 text-[15px] text-mist text-pretty">
         Your drawings are stored only on this device. Save a copy to Files so you can restore them if the app&apos;s data is ever cleared or you move to a new iPad.

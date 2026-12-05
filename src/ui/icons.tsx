@@ -18,14 +18,14 @@ export const ChevronLeftIcon = () => (
 export const MapIcon = () => (
   <svg {...base}><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4z" /><path d="M9 4v13M15 7v13" /></svg>
 );
-export const GridIcon = () => (
-  <svg {...base}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+export const SheetsIcon = () => (
+  <svg {...base}><path d="M8 7V5.5A1.5 1.5 0 019.5 4h9A1.5 1.5 0 0120 5.5v9a1.5 1.5 0 01-1.5 1.5H17" /><rect x="4" y="8" width="13" height="12" rx="1.5" /><path d="M7.5 15.5l2.5-3 2 2 2-2.5" /></svg>
 );
 export const CheckIcon = () => (
   <svg {...base}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
-export const HomeIcon = () => (
-  <svg {...base}><path d="M4 11l8-7 8 7" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></svg>
+export const SunriseIcon = () => (
+  <svg {...base}><path d="M3.5 18.5h17" /><path d="M7.5 18.5a4.5 4.5 0 019 0" /><path d="M12 5v2.5M5.2 9.2l1.7 1.7M18.8 9.2l-1.7 1.7" /></svg>
 );
 export const ToneIcon = () => (
   <svg {...base} fill="currentColor" strokeWidth={0}>

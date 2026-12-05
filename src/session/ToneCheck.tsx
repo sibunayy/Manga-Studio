@@ -9,10 +9,10 @@ interface Props {
 /** On the check step: see the drawing in colour or greyscale, with each colour beside the grey it becomes. */
 export function ToneCheck({ grey, onGrey, used }: Props) {
   return (
-    <div role="group" aria-label="Value check" className="glass absolute right-3 top-3 z-10 flex max-w-[min(360px,calc(100%-24px))] flex-col gap-3 rounded-[24px] p-3">
+    <div role="group" aria-label="Value check" className="glass absolute right-3 top-3 z-10 flex max-w-[min(360px,calc(100%-24px))] flex-col gap-3 rounded-surface p-3">
       <div role="group" aria-label="View" className="flex gap-1 self-end rounded-full bg-white/10 p-1">
         {([false, true] as const).map((g) => (
-          <button key={String(g)} aria-pressed={grey === g} className={`pill px-4 text-[15px] ${grey === g ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`} onClick={() => onGrey(g)}>
+          <button key={String(g)} aria-pressed={grey === g} className={`pill px-4 text-[15px] ${grey === g ? 'bg-snow text-night' : 'hover:bg-white/10'}`} onClick={() => onGrey(g)}>
             {g ? 'Greyscale' : 'Colour'}
           </button>
         ))}
