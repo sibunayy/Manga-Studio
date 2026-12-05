@@ -4,7 +4,7 @@ import { useSession } from './session/useSession';
 import { clearDraft, loadDraft } from './library/db';
 import { lessonById } from './curriculum/units';
 import { DrawingCanvas, type DrawingCanvasHandle } from './canvas/DrawingCanvas';
-import type { Stroke } from './canvas/strokes';
+import type { Stroke, Tool } from './canvas/strokes';
 import { ReferenceWindow } from './reference/ReferenceWindow';
 import { generateReference } from './reference/params';
 import { FigureSvg, type Stage } from './figures/lessons';
@@ -27,6 +27,8 @@ function SessionHarness() {
 
 export function Harness({ name }: { name: string }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [tool, setTool] = useState<Tool>('pencil');
+  const [paint, setPaint] = useState<{ color: string; tone?: number }>({ color: '#000000' });
   if (name === 'session') return <SessionHarness />;
   if (name === 'figures') {
     const only = new URLSearchParams(location.search).get('lesson');
@@ -50,7 +52,11 @@ export function Harness({ name }: { name: string }) {
   }
   const canvas = useRef<DrawingCanvasHandle>(null);
   useEffect(() => {
-    (window as unknown as { __toPng: () => Promise<Blob> }).__toPng = () => canvas.current!.toPng();
+    const w = window as unknown as { __toPng: () => Promise<Blob>; __setTool: (t: Tool) => void; __setPaint: (p: { color: string; tone?: number }) => void; __undo: () => void };
+    w.__toPng = () => canvas.current!.toPng();
+    w.__setTool = setTool;
+    w.__setPaint = setPaint;
+    w.__undo = () => setStrokes((all) => all.slice(0, -1));
   }, []);
   if (name === 'canvas') {
     const ghost = new URLSearchParams(location.search).get('ghost')
@@ -58,7 +64,7 @@ export function Harness({ name }: { name: string }) {
       : undefined;
     return (
       <div data-testid="harness" data-strokes={JSON.stringify(strokes)} className="h-full w-full">
-        <DrawingCanvas ref={canvas} strokes={strokes} onStrokesChange={setStrokes} ghostLayers={ghost} />
+        <DrawingCanvas ref={canvas} strokes={strokes} onStrokesChange={setStrokes} ghostLayers={ghost} tool={tool} paint={paint} brush={tool === 'tone' ? { size: 40, opacity: 1 } : undefined} />
       </div>
     );
   }

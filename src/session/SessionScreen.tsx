@@ -7,11 +7,14 @@ import { fitOverlay } from '../check/fitOverlay';
 import { CheckOverlay } from '../check/CheckOverlay';
 import { CoachPanel } from './CoachPanel';
 import { AttemptsDrawer } from './AttemptsDrawer';
-import type { Stroke } from '../canvas/strokes';
+import type { Stroke, Tool } from '../canvas/strokes';
+import { DEFAULT_TONE, INK_COLOR, toneToolsFor, usedPaint } from '../canvas/palette';
+import { PalettePanel, type FillMode } from './PalettePanel';
+import { ToneCheck } from './ToneCheck';
 import { useSession } from './useSession';
 import { useCoachDock } from './useCoachDock';
 import { PillSlider } from '../ui/PillSlider';
-import { ChevronLeftIcon, EraserIcon, PencilIcon, RedoIcon, UndoIcon } from '../ui/icons';
+import { ChevronLeftIcon, EraserIcon, FillIcon, PencilIcon, RedoIcon, ToneIcon, UndoIcon } from '../ui/icons';
 import { DEFAULT_SIZE_SLIDER, opacityFromSlider, sizeFromSlider } from '../canvas/brush';
 
 function useOrientation(): 'landscape' | 'portrait' {
@@ -30,7 +33,6 @@ const AUTOSAVE_MS = 5000;
 const primary = 'pill pill-primary shadow-[0_6px_20px_rgba(61,139,255,0.35)]';
 const secondary = 'pill glass min-h-[52px] px-6 text-[17px]';
 
-type Tool = 'pencil' | 'eraser';
 interface BrushSliders {
   size: number;
   opacity: number;
@@ -38,6 +40,8 @@ interface BrushSliders {
 const START: Record<Tool, BrushSliders> = {
   pencil: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
   eraser: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
+  tone: { size: 0.6, opacity: 1 },
+  fill: { size: DEFAULT_SIZE_SLIDER, opacity: 1 },
 };
 
 declare global {
@@ -81,6 +85,10 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   const coachDock = useCoachDock(stage);
   const [tool, setTool] = useState<Tool>('pencil');
   const [sliders, setSliders] = useState(START);
+  const [color, setColor] = useState(INK_COLOR);
+  const [toneLevel, setToneLevel] = useState(DEFAULT_TONE);
+  const [fillMode, setFillMode] = useState<FillMode>('flat');
+  const [grey, setGrey] = useState(false);
   const [redo, setRedo] = useState<Stroke[]>([]);
   const [ghost, setGhost] = useState<Stroke[] | null>(null);
   const ghostLayers = useMemo(() => (ghost ? [ghost] : []), [ghost]);
@@ -105,6 +113,8 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
 
   const sl = sliders[tool];
   const brush = useMemo(() => ({ size: sizeFromSlider(sl.size), opacity: opacityFromSlider(sl.opacity) }), [sl.size, sl.opacity]);
+  const paint = useMemo(() => ({ color, tone: tool === 'tone' || fillMode === 'tone' ? toneLevel : undefined }), [color, toneLevel, tool, fillMode]);
+  const used = useMemo(() => usedPaint(s.strokes), [s.strokes]);
   const setSlider = (k: keyof BrushSliders) => (v: number) => setSliders((all) => ({ ...all, [tool]: { ...all[tool], [k]: v } }));
   const draw = (next: Stroke[]) => {
     setRedo([]);
@@ -135,6 +145,9 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
   if (!s.lesson) return null;
   const images = async () => ({ png: await canvas.current!.toPng(), thumb: await canvas.current!.toPng(320) });
   const drawing = s.step === 'warmup' || s.step === 'drill' || s.step === 'payoff';
+  const toneTools = toneToolsFor(s.lesson.unit, window.location.search);
+  const activeTool: Tool = toneTools ? tool : tool === 'tone' || tool === 'fill' ? 'pencil' : tool;
+  const tonePanel = drawing && toneTools && (tool === 'tone' || tool === 'fill');
 
   let actions: React.ReactNode;
   switch (s.step) {
@@ -181,7 +194,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           />
         )}
         <div ref={area} className="no-select relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-[22px] bg-page">
-          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={tool} brush={brush} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
+          <DrawingCanvas ref={canvas} strokes={s.strokes} onStrokesChange={draw} tool={activeTool} brush={brush} paint={paint} greyscale={grey && s.step === 'check'} ghostLayers={ghostLayers} onUndo={undo} onRedo={redoOne}>
             <CheckOverlay lines={overlay} visible={s.step === 'check'} />
           </DrawingCanvas>
           {s.step === 'done' && (
@@ -214,18 +227,44 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                 >
                   <EraserIcon />
                 </button>
+                {toneTools && (
+                  <>
+                    <button
+                      aria-label="Tone brush"
+                      aria-pressed={tool === 'tone'}
+                      className={`pill px-0 ${tool === 'tone' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                      style={{ width: 44 }}
+                      onClick={() => setTool('tone')}
+                    >
+                      <ToneIcon />
+                    </button>
+                    <button
+                      aria-label="Fill"
+                      aria-pressed={tool === 'fill'}
+                      className={`pill px-0 ${tool === 'fill' ? 'bg-azure-deep text-white' : 'hover:bg-white/10'}`}
+                      style={{ width: 44 }}
+                      onClick={() => setTool('fill')}
+                    >
+                      <FillIcon />
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
+          {tonePanel && (
+            <PalettePanel tool={tool as 'tone' | 'fill'} color={color} tone={toneLevel} fillMode={fillMode} onColor={setColor} onTone={setToneLevel} onFillMode={setFillMode} />
+          )}
+          {s.step === 'check' && toneTools && <ToneCheck grey={grey} onGrey={setGrey} used={used} />}
           {drawing && (
             <div role="group" aria-label="Brush" className="glass absolute left-3 top-1/2 flex -translate-y-1/2 flex-col items-center gap-3 rounded-full p-2">
-              <PillSlider
+              {activeTool !== 'fill' && <PillSlider
                 label="Brush size"
                 value={sl.size}
                 onChange={setSlider('size')}
                 readout={`${brush.size < 10 ? brush.size.toFixed(1) : Math.round(brush.size)} px`}
                 preview={<span className="rounded-full bg-white" style={{ width: Math.min(40, brush.size * (tool === 'eraser' ? 6 : 1.6)), height: Math.min(40, brush.size * (tool === 'eraser' ? 6 : 1.6)) }} />}
-              />
+              />}
               <div className="flex flex-col gap-2">
                 <button className="pill glass-flat h-11 w-11 px-0" aria-label="Undo" disabled={!s.strokes.length} onClick={undo}>
                   <UndoIcon />
@@ -234,7 +273,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
                   <RedoIcon />
                 </button>
               </div>
-              <PillSlider label="Opacity" value={sl.opacity} onChange={setSlider('opacity')} readout={`${Math.round(brush.opacity * 100)}%`} />
+              {activeTool !== 'fill' && <PillSlider label="Opacity" value={sl.opacity} onChange={setSlider('opacity')} readout={`${Math.round(brush.opacity * 100)}%`} />}
             </div>
           )}
           {s.step !== 'done' && <AttemptsDrawer lessonId={s.lesson.id} refreshKey={s.savedCount} onGhost={setGhost} />}
