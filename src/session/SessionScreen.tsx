@@ -63,6 +63,7 @@ function useSessionView() {
       savedCount: st.savedCount,
       setStrokes: st.setStrokes,
       setCamera: st.setCamera,
+      setReference: st.setReference,
       next: st.next,
       check: st.check,
       verdict: st.verdict,
@@ -246,7 +247,7 @@ export function SessionScreen({ onExit }: { onExit: () => void }) {
           <div className="absolute bottom-3 right-3 flex gap-2">{actions}</div>
         </div>
       </div>
-      {s.reference && s.step !== 'done' && <Suspense fallback={null}><ReferenceWindow params={s.reference} initialCamera={useSession.getState().camera} onCameraChange={s.setCamera} /></Suspense>}
+      {s.reference && s.step !== 'done' && <Suspense fallback={null}><ReferenceWindow params={s.reference} initialCamera={useSession.getState().camera} onCameraChange={s.setCamera} onParamsChange={s.setReference} /></Suspense>}
     </div>
   );
 }

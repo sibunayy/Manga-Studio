@@ -24,6 +24,8 @@ interface SessionState {
   resume(draft: Draft): boolean;
   setStrokes(s: Stroke[]): void;
   setCamera(c: CameraState): void;
+  /** Replace the reference in place, for edits to the same reference such as the mannequin's proportions. */
+  setReference(r: ReferenceParams): void;
   next(): void;
   check(): void;
   verdict(v: Verdict, images: () => Promise<Images>): Promise<void>;
@@ -95,6 +97,7 @@ export const useSession = create<SessionState>((set, get) => {
       void get().persistDraft();
     },
     setCamera: (camera) => set({ camera }),
+    setReference: (reference) => set({ reference }),
 
     next() {
       const step = transition(get().step, { type: 'NEXT' });
