@@ -23,7 +23,7 @@ function ago(t: number): string {
   return days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
-export function LibraryScreen() {
+export function LibraryScreen({ onGoToday }: { onGoToday: () => void }) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   useEffect(() => {
     listAttempts().then(setAttempts, () => setAttempts([]));
@@ -39,7 +39,10 @@ export function LibraryScreen() {
     return (
       <div className="px-6 pt-5">
         {back}
-        <p className="max-w-md rounded-[24px] bg-card p-6 text-lg text-mist">Your drawings will appear here after your first session.</p>
+        <div className="flex max-w-md flex-col items-start gap-5 rounded-[24px] bg-card p-6">
+          <p className="text-lg text-mist text-pretty">Your drawings will appear here after your first session.</p>
+          <button className="pill pill-primary" onClick={onGoToday}>Start today&apos;s lesson</button>
+        </div>
       </div>
     );
 

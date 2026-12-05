@@ -58,7 +58,7 @@ export function PillSlider({ label, value, onChange, readout, preview }: Props) 
       aria-valuenow={Math.round(value * 100)}
       aria-valuetext={readout}
       data-testid={`slider-${label.toLowerCase().replace(/\s+/g, '-')}`}
-      className="relative h-[clamp(110px,20vh,170px)] w-11 shrink-0 rounded-full bg-white/10"
+      className="relative h-[clamp(88px,15vh,170px)] landscape:h-[clamp(110px,20vh,170px)] w-11 shrink-0 rounded-full bg-white/10"
       style={{ touchAction: 'none' }}
       onPointerDown={down}
       onPointerMove={move}
