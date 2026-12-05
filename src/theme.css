@@ -9,7 +9,9 @@
   --color-snow: #F5F5F7;
   --color-mist: #A0A2AC;
   --color-azure: #3D8BFF;
-  --color-azure-deep: #2B6FE0;
+  --color-azure-deep: #2B6FE0;  /* filled buttons: white text 4.7:1 */
+  --color-azure-press: #1F55BC; /* pressed filled buttons */
+  --color-azure-ink: #6EA8FF;   /* azure as text on dark surfaces: 5:1 on tinted cards */
   --color-mint: #34C759;
   --color-coral: #FF6259;
   --color-page: #FFFFFF;
@@ -21,26 +23,31 @@ body {
   color: var(--color-snow);
   font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  -webkit-user-select: none;
-  user-select: none;
   overscroll-behavior: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-sizing: border-box;
+}
+/* Text stays selectable so lesson and coach text can be copied; controls and the canvas opt out. */
+button, [role="slider"], [role="tab"], canvas, .no-select {
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-touch-callout: none;
 }
-button { touch-action: manipulation; font-family: inherit; font-weight: 600; cursor: pointer; color: inherit; }
-button:disabled { opacity: 0.4; }
+/* In the base layer so utility classes such as a tab's dark text can override the inherited color. */
+@layer base {
+  button { touch-action: manipulation; font-family: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+}
 :focus-visible { outline: 3px solid var(--color-azure); outline-offset: 2px; }
 
 @layer components {
   .glass-flat { background: rgba(255, 255, 255, 0.08); }
   .glass-flat:active:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
 
-/* Floating control surface: dark glass that sits on top of the page. */
+/* Floating control surface over the page. Solid, not blurred: a backdrop blur over the
+   live canvas re-renders on every stroke and was barely visible at this opacity. */
 .glass {
-  background: rgba(24, 25, 29, 0.88);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+  background: rgba(24, 25, 29, 0.94);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   color: var(--color-snow);
 }
@@ -52,9 +59,24 @@ button:disabled { opacity: 0.4; }
   transition: transform 90ms ease-out, background-color 120ms;
 }
 .pill:active:not(:disabled) { transform: scale(0.96); }
-.pill-primary { background: var(--color-azure); color: #fff; min-height: 52px; padding: 0 26px; font-size: 17px; }
-.pill-primary:active:not(:disabled) { background: var(--color-azure-deep); }
+.pill-primary { background: var(--color-azure-deep); color: #fff; min-height: 52px; padding: 0 26px; font-size: 17px; }
+.pill-primary:active:not(:disabled) { background: var(--color-azure-press); }
 .pill-soft { background: var(--color-raised); }
+
+/* Pointer and trackpad feedback. Touch devices skip it, so no sticky hover after a tap. */
+@media (hover: hover) {
+  .pill-primary:hover:not(:disabled) { background: #2562D2; }
+  .pill-soft:hover:not(:disabled) { background: var(--color-hair); }
+  .glass-flat:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+  .pill.glass:hover:not(:disabled) { background: rgba(43, 44, 49, 0.96); }
+}
+
+/* Figure labels are drawn for a full-width figure. Below this width they shrink under 10px,
+   so they are hidden; tapping a figure opens it large with its labels. */
+.figure { container-type: inline-size; }
+@container (max-width: 359px) {
+  .figure-label { display: none; }
+}
 
 }
 

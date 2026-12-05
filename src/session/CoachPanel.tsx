@@ -40,7 +40,7 @@ function Figure({ lesson, stage, caption, onZoom }: { lesson: Lesson; stage: Sta
       type="button"
       aria-label={`Enlarge figure: ${caption}`}
       onClick={() => onZoom({ stage, caption })}
-      className="block w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-black/10 active:scale-[0.99]"
+      className="block w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-black/10 hover:ring-azure/60 active:scale-[0.99]"
     >
       <FigureSvg lessonId={lesson.id} stage={stage} title={caption} />
     </button>
@@ -90,7 +90,7 @@ function Example({ lesson, onZoom }: { lesson: Lesson; onZoom: (f: { stage: Stag
       <ol className="space-y-2">
         {c.notes.map((n, i) => (
           <li key={n} className="flex gap-2 text-[13.5px] leading-snug">
-            <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-bold text-white">{i + 1}</span>
+            <span aria-hidden="true" className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-bold text-night">{i + 1}</span>
             <span>{n}</span>
           </li>
         ))}
@@ -188,8 +188,8 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
         style={{ width: dock.w, ...(floating ? { left: dock.x, top: dock.y, height: dock.h ?? undefined } : null) }}
         className={
           floating
-            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-[22px] bg-night/60 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.35)] ring-1 ring-white/15 backdrop-blur-2xl backdrop-brightness-[0.6]'
-            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-night/70 text-snow ring-1 ring-white/10 backdrop-blur-2xl backdrop-brightness-[0.6] ${right ? 'order-last' : ''}`
+            ? 'absolute z-30 flex max-h-[96%] flex-col overflow-hidden rounded-[22px] bg-night/90 text-snow shadow-[0_14px_44px_rgba(0,0,0,0.35)] ring-1 ring-white/15'
+            : `relative flex h-full shrink-0 flex-col overflow-hidden rounded-[22px] bg-night text-snow ring-1 ring-white/10 ${right ? 'order-last' : ''}`
         }
       >
         <button
@@ -222,13 +222,13 @@ export function CoachPanel({ lesson, step, orientation, dock }: { lesson: Lesson
   return (
     <aside data-testid="coach-panel" className="relative z-30 h-16 shrink-0 rounded-[20px] bg-card text-snow">
       <button
-        className="flex h-16 w-full items-center justify-between gap-3 px-5 text-left"
+        className="group flex h-16 w-full items-center justify-between gap-3 px-5 text-left"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
         <span className="truncate text-[19px] font-bold tracking-tight">{lesson.title}</span>
         <span className="w-24 shrink-0">{ticks}</span>
-        <span className="rounded-full bg-raised px-3.5 py-2 text-sm">{open ? 'Hide' : 'Steps'}</span>
+        <span className="rounded-full bg-raised px-3.5 py-2 text-sm group-hover:bg-hair">{open ? 'Hide' : 'Steps'}</span>
       </button>
       {open && (
         <div className="absolute inset-x-0 top-[68px] h-[calc(50vh-64px)] overflow-y-auto rounded-[20px] bg-card px-5 pb-4 pt-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">

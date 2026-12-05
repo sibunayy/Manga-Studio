@@ -12,7 +12,7 @@ type State = 'Not started' | 'Practised' | 'Got it';
 
 const BADGE: Record<State, string> = {
   'Not started': 'bg-raised text-mist',
-  Practised: 'bg-azure/20 text-azure',
+  Practised: 'bg-azure/20 text-azure-ink',
   'Got it': 'bg-mint/20 text-mint',
 };
 
@@ -45,7 +45,7 @@ export function LessonMap({ onStart }: { onStart: (l: Lesson) => void }) {
             {u.lessons.map((l) => {
               const st = states ? (states[l.id] ?? 'Not started') : null;
               return (
-                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left active:bg-raised" onClick={() => setOpen(l)}>
+                <button key={l.id} className="flex min-h-28 flex-col items-start justify-between gap-3 rounded-[24px] bg-card p-5 text-left hover:bg-raised active:bg-raised" onClick={() => setOpen(l)}>
                   <span className="text-[19px] font-semibold leading-tight">{l.title}</span>
                   {st ? (
                     <span className={`rounded-full px-3 py-1 text-[13px] ${BADGE[st]}`}>{st}</span>

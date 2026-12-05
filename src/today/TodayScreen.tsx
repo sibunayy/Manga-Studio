@@ -61,8 +61,8 @@ export function TodayScreen({ onStart, draft, onResume, onOpenPath }: { onStart:
               <h2 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.05] tracking-tight">{next.lesson.title}</h2>
               <p className="mt-3 text-[17px] text-mist">{next.lesson.skill}</p>
             </div>
-            <button className="pill pill-primary !min-h-[60px] !px-5 !text-[17px] w-full whitespace-nowrap landscape:w-auto landscape:self-start landscape:!px-9 landscape:!text-lg" onClick={() => onStart(next.lesson)}>
-              {LABEL[next.reason]}: {next.lesson.title}
+            <button className="pill pill-primary !min-h-[60px] !px-5 !text-[17px] w-full whitespace-nowrap landscape:w-auto landscape:self-start landscape:!px-9 landscape:!text-lg" aria-label={`${LABEL[next.reason]}: ${next.lesson.title}`} onClick={() => onStart(next.lesson)}>
+              {LABEL[next.reason]}
             </button>
           </div>
           <div className="overflow-hidden rounded-2xl bg-white">
