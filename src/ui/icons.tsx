@@ -1,0 +1,29 @@
+const base = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+
+export const PencilIcon = () => (
+  <svg {...base}><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z" /><path d="M14.5 6.5l3 3" /></svg>
+);
+export const EraserIcon = () => (
+  <svg {...base}><path d="M8 20h11" /><path d="M5.5 15.5L14 7a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L11.5 19.5H8.4a2 2 0 01-1.4-.6l-1.5-1.5a2 2 0 010-2.8z" /><path d="M9 11.5l5.5 5.5" /></svg>
+);
+export const UndoIcon = () => (
+  <svg {...base}><path d="M9 7L4 12l5 5" /><path d="M4 12h10a6 6 0 010 12" transform="translate(0 -5)" /></svg>
+);
+export const RedoIcon = () => (
+  <svg {...base}><path d="M15 7l5 5-5 5" /><path d="M20 12H10a6 6 0 000 12" transform="translate(0 -5)" /></svg>
+);
+export const ChevronLeftIcon = () => (
+  <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
+);
+export const MapIcon = () => (
+  <svg {...base}><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4z" /><path d="M9 4v13M15 7v13" /></svg>
+);
+export const GridIcon = () => (
+  <svg {...base}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+);
+export const CheckIcon = () => (
+  <svg {...base}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+);
+export const HomeIcon = () => (
+  <svg {...base}><path d="M4 11l8-7 8 7" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></svg>
+);

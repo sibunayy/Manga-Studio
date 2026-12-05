@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Dark studio chrome around a white page, in the spirit of modern iPad drawing apps. */
+@theme {
+  --color-night: #121214;
+  --color-card: #1F2024;
+  --color-raised: #2B2C31;
+  --color-hair: #3A3B41;
+  --color-snow: #F5F5F7;
+  --color-mist: #A0A2AC;
+  --color-azure: #3D8BFF;
+  --color-azure-deep: #2B6FE0;
+  --color-mint: #34C759;
+  --color-coral: #FF6259;
+  --color-page: #FFFFFF;
+}
+
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-night);
+  color: var(--color-snow);
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+}
+button { touch-action: manipulation; font-family: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+button:disabled { opacity: 0.4; }
+:focus-visible { outline: 3px solid var(--color-azure); outline-offset: 2px; }
+
+@layer components {
+  .glass-flat { background: rgba(255, 255, 255, 0.08); }
+  .glass-flat:active:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+
+/* Floating control surface: dark glass that sits on top of the page. */
+.glass {
+  background: rgba(24, 25, 29, 0.88);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--color-snow);
+}
+
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px;
+  font-size: 16px; line-height: 1;
+  transition: transform 90ms ease-out, background-color 120ms;
+}
+.pill:active:not(:disabled) { transform: scale(0.96); }
+.pill-primary { background: var(--color-azure); color: #fff; min-height: 52px; padding: 0 26px; font-size: 17px; }
+.pill-primary:active:not(:disabled) { background: var(--color-azure-deep); }
+.pill-soft { background: var(--color-raised); }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+}

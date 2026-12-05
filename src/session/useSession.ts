@@ -1,0 +1,145 @@
+import { create } from 'zustand';
+import type { Lesson } from '../curriculum/types';
+import type { Verdict } from '../curriculum/progression';
+import { lessonById } from '../curriculum/units';
+import { generateReference, type ReferenceParams } from '../reference/params';
+import type { CameraState } from '../reference/construction';
+import { deserialise, serialise, type Stroke } from '../canvas/strokes';
+import { clearDraft, requestPersistence, saveAttempt, saveDraft, SaveError, type Attempt, type Draft } from '../library/db';
+import { transition } from './machine';
+import type { SessionStep } from './types';
+
+interface SessionState {
+  lesson: Lesson | null;
+  step: SessionStep;
+  strokes: Stroke[];
+  reference: ReferenceParams | null;
+  camera: CameraState | null;
+  startedAt: number;
+  error: string | null;
+  saving: boolean;
+  savedCount: number;
+  draftFailures: number;
+  start(lesson: Lesson, seed?: number): void;
+  resume(draft: Draft): boolean;
+  setStrokes(s: Stroke[]): void;
+  setCamera(c: CameraState): void;
+  next(): void;
+  check(): void;
+  verdict(v: Verdict, images: () => Promise<Images>): Promise<void>;
+  finish(images: () => Promise<Images>): Promise<void>;
+  persistDraft(): Promise<void>;
+}
+
+export interface Images {
+  png: Blob;
+  thumb: Blob;
+}
+
+const SAVE_ERROR = "Couldn't save. Your drawing is still here.";
+
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+function newId(): string {
+  return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export const useSession = create<SessionState>((set, get) => {
+  /** Caller must have set saving=true synchronously before calling. */
+  async function save(kind: Attempt['kind'], images: () => Promise<Images>, verdict?: Verdict): Promise<boolean> {
+    const { lesson, strokes, reference, startedAt } = get();
+    if (!lesson) return false;
+    try {
+      const { png, thumb } = await images();
+      await saveAttempt({
+        id: newId(), lessonId: lesson.id, kind, verdict, startedAt, finishedAt: Date.now(),
+        png, thumb, strokesJson: serialise(strokes), reference,
+      });
+      set((st) => ({ error: null, saving: false, savedCount: st.savedCount + 1 }));
+      if (get().savedCount === 1) void requestPersistence().catch(() => false);
+      return true;
+    } catch (e) {
+      set({ error: e instanceof SaveError ? e.message : SAVE_ERROR, saving: false });
+      return false;
+    }
+  }
+
+  return {
+    lesson: null,
+    step: 'warmup',
+    strokes: [],
+    reference: null,
+    camera: null,
+    startedAt: 0,
+    error: null,
+    saving: false,
+    savedCount: 0,
+    draftFailures: 0,
+
+    start(lesson, seed = newSeed()) {
+      set({
+        lesson, step: 'warmup', strokes: [], camera: null, error: null, startedAt: Date.now(),
+        reference: lesson.reference === 'none' ? null : generateReference(lesson.reference, seed),
+      });
+    },
+
+    resume(draft) {
+      const lesson = lessonById(draft.lessonId);
+      if (!lesson) return false;
+      set({ lesson, step: draft.step, strokes: deserialise(draft.strokesJson), reference: draft.reference, camera: null, error: null, startedAt: draft.savedAt });
+      return true;
+    },
+
+    setStrokes(strokes) {
+      set({ strokes });
+      void get().persistDraft();
+    },
+    setCamera: (camera) => set({ camera }),
+
+    next() {
+      const step = transition(get().step, { type: 'NEXT' });
+      if (step === 'drill') set({ step, strokes: [], startedAt: Date.now() });
+      else set({ step });
+    },
+
+    check() {
+      set({ step: transition(get().step, { type: 'CHECK' }) });
+    },
+
+    async verdict(v, images) {
+      const { step, lesson, reference, saving } = get();
+      if (step !== 'selfcheck' || !lesson || saving) return;
+      set({ saving: true });
+      if (!(await save('drill', images, v))) return;
+      const nextStep = transition(step, { type: 'VERDICT', verdict: v });
+      set({
+        step: nextStep,
+        strokes: [],
+        camera: null,
+        startedAt: Date.now(),
+        reference: v === 'again' && lesson.reference !== 'none' ? generateReference(lesson.reference, newSeed(), reference ?? undefined) : reference,
+      });
+      await get().persistDraft();
+    },
+
+    async finish(images) {
+      if (get().step !== 'payoff' || get().saving) return;
+      set({ saving: true });
+      if (!(await save('payoff', images))) return;
+      set({ step: transition('payoff', { type: 'FINISH' }), strokes: [] });
+      await clearDraft().catch(() => undefined);
+    },
+
+    async persistDraft() {
+      const { lesson, step, strokes, reference } = get();
+      if (!lesson || step === 'done') return;
+      try {
+        await saveDraft({ lessonId: lesson.id, step, strokesJson: serialise(strokes), reference, savedAt: Date.now() });
+        if (get().draftFailures) set({ draftFailures: 0 });
+      } catch {
+        const n = get().draftFailures + 1;
+        set(n >= 2 ? { draftFailures: n, error: SAVE_ERROR } : { draftFailures: n });
+      }
+    },
+  };
+});
