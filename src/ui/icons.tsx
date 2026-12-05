@@ -27,3 +27,16 @@ export const CheckIcon = () => (
 export const SunriseIcon = () => (
   <svg {...base}><path d="M3.5 18.5h17" /><path d="M7.5 18.5a4.5 4.5 0 019 0" /><path d="M12 5v2.5M5.2 9.2l1.7 1.7M18.8 9.2l-1.7 1.7" /></svg>
 );
+export const ToneIcon = () => (
+  <svg {...base} fill="currentColor" strokeWidth={0}>
+    <circle cx="6" cy="6" r="2" /><circle cx="14" cy="6" r="2" /><circle cx="10" cy="11" r="2" /><circle cx="18" cy="11" r="2" />
+    <circle cx="6" cy="16" r="2" /><circle cx="14" cy="16" r="2" /><circle cx="10" cy="21" r="1.4" /><circle cx="18" cy="21" r="1.4" />
+  </svg>
+);
+export const FillIcon = () => (
+  <svg {...base}>
+    <path d="M5 11l6.5-6.5a2 2 0 012.8 0l4.2 4.2a2 2 0 010 2.8L13 18.5a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8z" />
+    <path d="M5 11h13.5" />
+    <path d="M20.5 15.5c0 1.4-1 2.5-1 2.5s-1-1.1-1-2.5a1 1 0 012 0z" fill="currentColor" />
+  </svg>
+);

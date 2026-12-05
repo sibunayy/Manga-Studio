@@ -1,5 +1,7 @@
 import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import type { ReferenceParams, Shape } from './params';
+import { buildFigure } from './figure/rig';
+import type { FigureParams } from './figure/types';
 
 export type Polyline = [number, number][];
 
@@ -71,10 +73,29 @@ function shapeLines(s: Shape, cam: PerspectiveCamera, light: Vector3 | null): Ve
   ];
 }
 
+/**
+ * Construction for the mannequin: every stacked form, a gesture line through the skeleton, and
+ * for joint balls only their outline, so the overlay reads as a drawing guide and not a wireframe.
+ */
+function figureLines(fig: FigureParams, cam: PerspectiveCamera, light: Vector3 | null): Vector3[][] {
+  const model = buildFigure(fig);
+  const lines = model.parts.flatMap((part) => {
+    if (part.role === 'form') {
+      // Only the head carries a light line: shading a ball at every joint would bury the drawing.
+      return shapeLines(part, cam, part.name === 'head' ? light : null);
+    }
+    const centre = new Vector3(...part.position);
+    return [circle(centre, cam.position.clone().sub(centre).normalize(), part.size[0] / 2)];
+  });
+  const gesture = model.bones.map(([a, b]) => [new Vector3(...model.joints[a]), new Vector3(...model.joints[b])]);
+  return [...lines, ...gesture];
+}
+
 export function constructionLines(params: ReferenceParams, opts: { light?: boolean; camera?: CameraState } = {}): Polyline[] {
   const cam = makeCamera(opts.camera ?? params.camera);
   const light = opts.light ? sph(params.light.azimuthDeg, params.light.elevationDeg, 1).normalize() : null;
-  return params.shapes.flatMap((s) => shapeLines(s, cam, light)).map((line) =>
+  const raw = params.figure ? figureLines(params.figure, cam, light) : params.shapes.flatMap((s) => shapeLines(s, cam, light));
+  return raw.map((line) =>
     line.map((p) => {
       const v = p.clone().project(cam);
       return [v.x, -v.y] as [number, number];
