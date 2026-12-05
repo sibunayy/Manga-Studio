@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+// The project does not depend on @types/node, so declare the one global this file reads.
+declare const process: { env: Record<string, string | undefined> };
 const ci = !!process.env.CI;
 
 export default defineConfig({
