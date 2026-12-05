@@ -45,12 +45,12 @@ describe('curriculum units', () => {
   });
 
   it("switched-on unit titles are in curriculum order", () => {
-    expect(UNITS.map((u) => u.title)).toEqual(['Lines', '3D forms', 'Light and shading', 'Manga construction', 'Proportion']);
+    expect(UNITS.map((u) => u.title)).toEqual(['Lines', '3D forms', 'Light and shading', 'Manga construction', 'Proportion', 'Gesture and pose', 'Value', 'Colour']);
   });
 
-  it('switched-on units are the first five while units 6 to 8 wait on their tools', () => {
-    expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3, 4, 5]);
-    expect(allLessons().length).toBe(lessons.filter((l) => l.unit <= 5).length);
+  it('all eight units are switched on now that every tool has shipped', () => {
+    expect(UNITS.map((u) => u.unit)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(allLessons().length).toBe(lessons.length);
   });
 
   it('lessonById finds lessons and returns undefined for unknown ids', () => {

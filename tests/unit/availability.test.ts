@@ -20,9 +20,10 @@ describe('units 6 to 8 switch', () => {
     expect(unitReady(['fill', 'palette'])).toBe(TOOLS_READY.fill && TOOLS_READY.palette);
   });
 
-  it('switched-off units stay out of the lesson order', () => {
+  it('a unit is either live or locked, and locked lessons stay out of the lesson order', () => {
     expect([...UNITS, ...LOCKED_UNITS].map((u) => u.unit).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const live = new Set(allLessons().map((l) => l.id));
+    for (const u of UNITS) for (const l of u.lessons) expect(live.has(l.id)).toBe(true);
     for (const u of LOCKED_UNITS) for (const l of u.lessons) {
       expect(live.has(l.id)).toBe(false);
       expect(lessonById(l.id)).toBeUndefined();
