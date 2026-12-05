@@ -1,6 +1,6 @@
 import { mulberry32 } from './rng';
 
-export type ReferenceKind = 'none' | 'box' | 'sphere' | 'cylinder' | 'mixed';
+export type ReferenceKind = 'none' | 'box' | 'sphere' | 'cylinder' | 'mixed' | 'figure';
 export type Vec3 = [number, number, number];
 
 export interface Shape {
@@ -58,7 +58,8 @@ function roll(kind: ReferenceKind, seed: number): ReferenceParams {
       const x = (i - (count - 1) / 2) * 1.4;
       return makeShape(r, k, [x, 0, between(r, -0.4, 0.4)]);
     });
-  } else if (kind !== 'none') {
+  } else if (kind !== 'none' && kind !== 'figure') {
+    // 'figure' has no generator yet; it yields no primitive shapes until the figure reference lands.
     shapes = [makeShape(r, kind, [0, 0, 0])];
   }
   return { seed, shapes, camera, light };
